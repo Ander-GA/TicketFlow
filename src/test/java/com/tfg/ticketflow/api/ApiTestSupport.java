@@ -20,6 +20,7 @@ import com.tfg.ticketflow.entity.Evento;
 import com.tfg.ticketflow.entity.Usuario;
 import com.tfg.ticketflow.repository.EventoRepository;
 import com.tfg.ticketflow.repository.ReservaRepository;
+import com.tfg.ticketflow.repository.SolicitudOrganizadorRepository;
 import com.tfg.ticketflow.repository.TipoEntradaRepository;
 import com.tfg.ticketflow.repository.UsuarioRepository;
 
@@ -41,10 +42,12 @@ abstract class ApiTestSupport {
     @Autowired EventoRepository eventos;
     @Autowired ReservaRepository reservas;
     @Autowired TipoEntradaRepository tiposEntrada;
+    @Autowired SolicitudOrganizadorRepository solicitudesOrganizador;
     @Autowired PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void limpiarBaseDePruebas() {
+        solicitudesOrganizador.deleteAllInBatch();
         reservas.deleteAllInBatch();
         tiposEntrada.deleteAllInBatch();
         eventos.deleteAllInBatch();

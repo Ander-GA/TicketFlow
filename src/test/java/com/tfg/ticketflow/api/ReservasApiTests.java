@@ -199,7 +199,7 @@ class ReservasApiTests extends ApiTestSupport {
         reservar(token, otroEvento(), tipo, 1, "reserva-clave-nueva").andExpect(status().isNotFound());
         comprador.setActivo(false);
         usuarios.save(comprador);
-        reservar(token, evento, tipo, 1, CLAVE).andExpect(status().isConflict());
+        reservar(token, evento, tipo, 1, CLAVE).andExpect(status().isUnauthorized());
     }
 
     @Test
