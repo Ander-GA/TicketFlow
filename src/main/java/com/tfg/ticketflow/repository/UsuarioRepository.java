@@ -1,6 +1,7 @@
 
 package com.tfg.ticketflow.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -23,4 +24,18 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM Usuario u WHERE u.id = :id")
     Optional<Usuario> bloquearPorId(@Param("id") Long id);
+
+    List<Usuario> findByRolAndOrganizadorResponsableIdOrderByIdAsc(
+            Usuario.Rol rol, Long organizadorId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT u FROM Usuario u
+            WHERE u.id = :validadorId AND u.rol = :rol
+              AND u.organizadorResponsable.id = :organizadorId
+            """)
+    Optional<Usuario> bloquearValidadorDelOrganizador(
+            @Param("validadorId") Long validadorId,
+            @Param("organizadorId") Long organizadorId,
+            @Param("rol") Usuario.Rol rol);
 }

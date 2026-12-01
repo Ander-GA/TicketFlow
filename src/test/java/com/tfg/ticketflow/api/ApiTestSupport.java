@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
@@ -44,6 +45,7 @@ abstract class ApiTestSupport {
     @Autowired TipoEntradaRepository tiposEntrada;
     @Autowired SolicitudOrganizadorRepository solicitudesOrganizador;
     @Autowired PasswordEncoder passwordEncoder;
+    @Autowired JdbcTemplate jdbc;
 
     @BeforeEach
     void limpiarBaseDePruebas() {
@@ -51,6 +53,8 @@ abstract class ApiTestSupport {
         reservas.deleteAllInBatch();
         tiposEntrada.deleteAllInBatch();
         eventos.deleteAllInBatch();
+        // Los validadores vinculados se eliminan antes que sus organizadores.
+        jdbc.update("DELETE FROM usuarios WHERE organizador_responsable_id IS NOT NULL");
         usuarios.deleteAllInBatch();
     }
 

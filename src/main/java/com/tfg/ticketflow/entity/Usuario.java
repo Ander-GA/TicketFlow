@@ -7,13 +7,19 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "usuarios")
+@Table(name = "usuarios", indexes = {
+        @Index(name = "idx_usuarios_organizador_responsable", columnList = "organizador_responsable_id")
+})
 public class Usuario {
 
     @Id
@@ -47,6 +53,10 @@ public class Usuario {
 
     @Column(nullable = false)
     private Boolean activo = true;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organizador_responsable_id")
+    private Usuario organizadorResponsable;
 
     public enum Rol {
         ADMIN,
@@ -154,5 +164,13 @@ public class Usuario {
 
     public void setActivo(Boolean activo) {
         this.activo = activo;
+    }
+
+    public Usuario getOrganizadorResponsable() {
+        return organizadorResponsable;
+    }
+
+    public void setOrganizadorResponsable(Usuario organizadorResponsable) {
+        this.organizadorResponsable = organizadorResponsable;
     }
 }

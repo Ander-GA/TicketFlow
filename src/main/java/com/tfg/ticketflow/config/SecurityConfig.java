@@ -68,7 +68,21 @@ public class SecurityConfig {
                                 "/api/v1/admin/solicitudes-organizador/*/rechazar"
                         ).hasRole("ADMIN")
 
-                        // Consultas privadas del organizador
+                        // Cuentas validadoras del organizador
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/organizador/validadores"
+                        ).hasRole("ORGANIZADOR")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/organizador/validadores"
+                        ).hasRole("ORGANIZADOR")
+                        .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/v1/organizador/validadores/*/desactivar"
+                        ).hasRole("ORGANIZADOR")
+
+                        // Consultas privadas de eventos
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/v1/eventos/mis-eventos",
