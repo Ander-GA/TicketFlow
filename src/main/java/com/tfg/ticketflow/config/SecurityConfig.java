@@ -1,4 +1,3 @@
-
 package com.tfg.ticketflow.config;
 
 import org.springframework.context.annotation.Bean;
@@ -16,189 +15,171 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 @Configuration
 public class SecurityConfig {
 
-        @Bean
-        public SecurityFilterChain securityFilterChain(
-                HttpSecurity http,
-                JwtUsuarioAuthenticationConverter jwtConverter) throws Exception {
+    @Bean
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            JwtUsuarioAuthenticationConverter jwtConverter) throws Exception {
 
         http
-                .authorizeHttpRequests(auth -> auth
+            .authorizeHttpRequests(auth -> auth
+                // Frontend estático
+                .requestMatchers(
+                        "/", "/index.html", "/css/**", "/js/**",
+                        "/favicon.ico", "/error"
+                ).permitAll()
 
-                        // Recursos públicos del frontend
-                        .requestMatchers(
-                                "/", "/index.html", "/css/**",
-                                "/js/**", "/favicon.ico", "/error"
-                        ).permitAll()
+                // Documentación
+                .requestMatchers(
+                        "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**"
+                ).permitAll()
 
-                        // Swagger y documentación de la API
-                        .requestMatchers(
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/v3/api-docs/**"
-                        ).permitAll()
+                // Registro y login
+                .requestMatchers(
+                        HttpMethod.POST,
+                        "/api/v1/usuarios/registro", "/api/v1/auth/login"
+                ).permitAll()
 
-                        // Registro e inicio de sesión
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/v1/usuarios/registro",
-                                "/api/v1/auth/login"
-                        ).permitAll()
+                // Activación sin JWT: el código aleatorio actúa como credencial.
+                .requestMatchers(
+                        HttpMethod.POST, "/api/v1/validadores/activar"
+                ).permitAll()
 
-                        // Consulta pública de imágenes
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/v1/imagenes/eventos/*"
-                        ).permitAll()
+                // Imágenes públicas
+                .requestMatchers(
+                        HttpMethod.GET, "/api/v1/imagenes/eventos/*"
+                ).permitAll()
 
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/v1/usuarios/solicitudes-organizador"
-                        ).hasRole("COMPRADOR")
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/v1/usuarios/solicitudes-organizador"
-                        ).hasAnyRole("COMPRADOR", "ORGANIZADOR")
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/v1/admin/solicitudes-organizador"
-                        ).hasRole("ADMIN")
-                        .requestMatchers(
-                                HttpMethod.PATCH,
-                                "/api/v1/admin/solicitudes-organizador/*/aprobar",
-                                "/api/v1/admin/solicitudes-organizador/*/rechazar"
-                        ).hasRole("ADMIN")
+                // Solicitud para convertirse en organizador
+                .requestMatchers(
+                        HttpMethod.POST, "/api/v1/usuarios/solicitudes-organizador"
+                ).hasRole("COMPRADOR")
 
-                        // Cuentas validadoras del organizador
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/v1/organizador/validadores"
-                        ).hasRole("ORGANIZADOR")
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/v1/organizador/validadores"
-                        ).hasRole("ORGANIZADOR")
-                        .requestMatchers(
-                                HttpMethod.PATCH,
-                                "/api/v1/organizador/validadores/*/desactivar"
-                        ).hasRole("ORGANIZADOR")
+                // Consulta propia: comprador o usuario ya aprobado
+                .requestMatchers(
+                        HttpMethod.GET, "/api/v1/usuarios/solicitudes-organizador"
+                ).hasAnyRole("COMPRADOR", "ORGANIZADOR")
 
-                        // Consultas privadas de eventos
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/v1/eventos/mis-eventos",
-                                "/api/v1/eventos/*/tipos-entrada/gestion"
-                        ).hasRole("ORGANIZADOR")
+                // Gestión administrativa de solicitudes
+                .requestMatchers(
+                        HttpMethod.GET, "/api/v1/admin/solicitudes-organizador"
+                ).hasRole("ADMIN")
 
-                        // Consultas públicas de eventos y entradas
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/v1/eventos",
-                                "/api/v1/eventos/*",
-                                "/api/v1/eventos/*/tipos-entrada",
-                                "/api/v1/eventos/*/tipos-entrada/*/disponibilidad"
-                        ).permitAll()
+                .requestMatchers(
+                        HttpMethod.PATCH,
+                        "/api/v1/admin/solicitudes-organizador/*/aprobar",
+                        "/api/v1/admin/solicitudes-organizador/*/rechazar"
+                ).hasRole("ADMIN")
 
-                        // Crear eventos
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/v1/eventos"
-                        ).hasRole("ORGANIZADOR")
+                // Cuentas de empleados: exclusivamente el organizador.
+                .requestMatchers(
+                        HttpMethod.GET, "/api/v1/organizador/validadores"
+                ).hasRole("ORGANIZADOR")
+                .requestMatchers(
+                        HttpMethod.POST,
+                        "/api/v1/organizador/validadores",
+                        "/api/v1/organizador/validadores/*/regenerar-codigo"
+                ).hasRole("ORGANIZADOR")
+                .requestMatchers(
+                        HttpMethod.PATCH,
+                        "/api/v1/organizador/validadores/*/desactivar"
+                ).hasRole("ORGANIZADOR")
 
-                        // Subir imágenes de eventos
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/v1/eventos/*/imagen"
-                        ).hasRole("ORGANIZADOR")
+                // Gestión privada de eventos
+                .requestMatchers(
+                        HttpMethod.GET,
+                        "/api/v1/eventos/mis-eventos",
+                        "/api/v1/eventos/*/tipos-entrada/gestion"
+                ).hasRole("ORGANIZADOR")
 
-                        // Modificar eventos
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/v1/eventos/*"
-                        ).hasRole("ORGANIZADOR")
+                // Catálogo público
+                .requestMatchers(
+                        HttpMethod.GET,
+                        "/api/v1/eventos",
+                        "/api/v1/eventos/*",
+                        "/api/v1/eventos/*/tipos-entrada",
+                        "/api/v1/eventos/*/tipos-entrada/*/disponibilidad"
+                ).permitAll()
 
-                        // Cambiar el estado de eventos
-                        .requestMatchers(
-                                HttpMethod.PATCH,
-                                "/api/v1/eventos/*/publicar",
-                                "/api/v1/eventos/*/cancelar",
-                                "/api/v1/eventos/*/finalizar",
-                                "/api/v1/eventos/*/retirar"
-                        ).hasRole("ORGANIZADOR")
+                // Crear eventos
+                .requestMatchers(
+                        HttpMethod.POST, "/api/v1/eventos"
+                ).hasRole("ORGANIZADOR")
 
-                        // Crear tipos de entrada
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/v1/eventos/*/tipos-entrada"
-                        ).hasRole("ORGANIZADOR")
+                // Imágenes del organizador
+                .requestMatchers(
+                        HttpMethod.POST, "/api/v1/eventos/*/imagen"
+                ).hasRole("ORGANIZADOR")
 
-                        // Modificar tipos de entrada
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/v1/eventos/*/tipos-entrada/*"
-                        ).hasRole("ORGANIZADOR")
+                // Editar eventos
+                .requestMatchers(
+                        HttpMethod.PUT, "/api/v1/eventos/*"
+                ).hasRole("ORGANIZADOR")
 
-                        // Activar o desactivar tipos de entrada
-                        .requestMatchers(
-                                HttpMethod.PATCH,
-                                "/api/v1/eventos/*/tipos-entrada/*/activo"
-                        ).hasRole("ORGANIZADOR")
+                // Transiciones de estado de eventos
+                .requestMatchers(
+                        HttpMethod.PATCH,
+                        "/api/v1/eventos/*/publicar",
+                        "/api/v1/eventos/*/cancelar",
+                        "/api/v1/eventos/*/finalizar",
+                        "/api/v1/eventos/*/retirar"
+                ).hasRole("ORGANIZADOR")
 
-                        // Eliminar tipos de entrada
-                        .requestMatchers(
-                                HttpMethod.DELETE,
-                                "/api/v1/eventos/*/tipos-entrada/*"
-                        ).hasRole("ORGANIZADOR")
+                // Crear tipos de entrada
+                .requestMatchers(
+                        HttpMethod.POST, "/api/v1/eventos/*/tipos-entrada"
+                ).hasRole("ORGANIZADOR")
 
-                        // Reservas: compradores y organizadores
-                        .requestMatchers(
-                                "/api/v1/reservas",
-                                "/api/v1/reservas/**"
-                        ).hasAnyRole("COMPRADOR", "ORGANIZADOR")
+                // Modificar tipos de entrada
+                .requestMatchers(
+                        HttpMethod.PUT, "/api/v1/eventos/*/tipos-entrada/*"
+                ).hasRole("ORGANIZADOR")
 
-                        // Consultar y modificar el perfil propio
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/v1/usuarios/perfil"
-                        ).authenticated()
+                // Activar/desactivar tipos de entrada
+                .requestMatchers(
+                        HttpMethod.PATCH,
+                        "/api/v1/eventos/*/tipos-entrada/*/activo"
+                ).hasRole("ORGANIZADOR")
 
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/v1/usuarios/perfil",
-                                "/api/v1/usuarios/perfil/password"
-                        ).authenticated()
+                // Eliminar tipos de entrada
+                .requestMatchers(
+                        HttpMethod.DELETE, "/api/v1/eventos/*/tipos-entrada/*"
+                ).hasRole("ORGANIZADOR")
 
-                        // Cualquier ruta no declarada queda denegada
-                        .anyRequest().denyAll()
-                )
+                // Reservar y administrar reservas propias
+                .requestMatchers(
+                        "/api/v1/reservas", "/api/v1/reservas/**"
+                ).hasAnyRole("COMPRADOR", "ORGANIZADOR")
 
-                // Autenticación sin sesiones de servidor
-                .formLogin(AbstractHttpConfigurer::disable)
-                .httpBasic(AbstractHttpConfigurer::disable)
-                .csrf(AbstractHttpConfigurer::disable)
+                // Perfil propio
+                .requestMatchers(
+                        HttpMethod.GET, "/api/v1/usuarios/perfil"
+                ).authenticated()
+                .requestMatchers(
+                        HttpMethod.PUT,
+                        "/api/v1/usuarios/perfil",
+                        "/api/v1/usuarios/perfil/password"
+                ).authenticated()
 
-                .sessionManagement(session -> session
-                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-                )
+                // Ninguna ruta nueva recibe permisos implícitos
+                .anyRequest().denyAll()
+            )
+            .formLogin(AbstractHttpConfigurer::disable)
+            .httpBasic(AbstractHttpConfigurer::disable)
+            .csrf(AbstractHttpConfigurer::disable)
+            .sessionManagement(session -> session
+                    .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .exceptionHandling(ex -> ex
+                    .authenticationEntryPoint(
+                            new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+            .oauth2ResourceServer(oauth2 -> oauth2
+                    .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter)));
 
-                // Responder 401 ante peticiones no autenticadas
-                .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint(
-                                new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
-                )
+        return http.build();
+    }
 
-                // Validación del JWT y de los permisos actuales
-                .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(jwt -> jwt
-                                .jwtAuthenticationConverter(jwtConverter))
-                );
-
-                return http.build();
-        }
-
-        @Bean
-        public AuthenticationManager authenticationManager(
-                AuthenticationConfiguration configuration) throws Exception {
-
-                return configuration.getAuthenticationManager();
-        }
+    @Bean
+    public AuthenticationManager authenticationManager(
+            AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
+    }
 }
