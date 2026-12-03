@@ -19,7 +19,10 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.tfg.ticketflow.entity.Evento;
 import com.tfg.ticketflow.entity.Usuario;
+import com.tfg.ticketflow.repository.CompraRepository;
+import com.tfg.ticketflow.repository.EntradaRepository;
 import com.tfg.ticketflow.repository.EventoRepository;
+import com.tfg.ticketflow.repository.MovimientoEntradaRepository;
 import com.tfg.ticketflow.repository.ReservaRepository;
 import com.tfg.ticketflow.repository.SolicitudOrganizadorRepository;
 import com.tfg.ticketflow.repository.TipoEntradaRepository;
@@ -40,6 +43,9 @@ abstract class ApiTestSupport {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired UsuarioRepository usuarios;
+    @Autowired CompraRepository compras;
+    @Autowired EntradaRepository entradas;
+    @Autowired MovimientoEntradaRepository movimientosEntrada;
     @Autowired EventoRepository eventos;
     @Autowired ReservaRepository reservas;
     @Autowired TipoEntradaRepository tiposEntrada;
@@ -50,6 +56,9 @@ abstract class ApiTestSupport {
     @BeforeEach
     void limpiarBaseDePruebas() {
         solicitudesOrganizador.deleteAllInBatch();
+        movimientosEntrada.deleteAllInBatch();
+        entradas.deleteAllInBatch();
+        compras.deleteAllInBatch();
         reservas.deleteAllInBatch();
         tiposEntrada.deleteAllInBatch();
         eventos.deleteAllInBatch();

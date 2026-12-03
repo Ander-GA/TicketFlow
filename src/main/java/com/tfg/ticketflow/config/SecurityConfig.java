@@ -150,6 +150,15 @@ public class SecurityConfig {
                         "/api/v1/reservas", "/api/v1/reservas/**"
                 ).hasAnyRole("COMPRADOR", "ORGANIZADOR")
 
+                // Compra simulada y consulta de entradas propias.
+                .requestMatchers(
+                        HttpMethod.POST, "/api/v1/compras"
+                ).hasAnyRole("COMPRADOR", "ORGANIZADOR")
+                .requestMatchers(
+                        HttpMethod.GET,
+                        "/api/v1/compras/mis-compras", "/api/v1/entradas/mis-entradas"
+                ).hasAnyRole("COMPRADOR", "ORGANIZADOR")
+
                 // Perfil propio
                 .requestMatchers(
                         HttpMethod.GET, "/api/v1/usuarios/perfil"
