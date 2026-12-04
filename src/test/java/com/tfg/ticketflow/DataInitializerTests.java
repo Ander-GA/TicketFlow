@@ -2,82 +2,108 @@ package com.tfg.ticketflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.tfg.ticketflow.entity.Evento;
+import com.tfg.ticketflow.entity.SolicitudOrganizador;
+import com.tfg.ticketflow.entity.TipoEntrada;
 import com.tfg.ticketflow.entity.Usuario;
 import com.tfg.ticketflow.repository.EventoRepository;
+import com.tfg.ticketflow.repository.SolicitudOrganizadorRepository;
+import com.tfg.ticketflow.repository.TipoEntradaRepository;
 import com.tfg.ticketflow.repository.UsuarioRepository;
 
 class DataInitializerTests {
 
-        @Test
-        void respetaLosUsuariosYEventosExistentesEnLaInicializacionLocal() {
-                UsuarioRepository usuarios = mock(UsuarioRepository.class);
-                EventoRepository eventos = mock(EventoRepository.class);
-                PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+    @Test
+    void creaEscenariosDePruebaYNoDuplicaRegistrosEnUnSegundoArranque() {
+        UsuarioRepository usuarios = mock(UsuarioRepository.class);
+        EventoRepository eventos = mock(EventoRepository.class);
+        TipoEntradaRepository tipos = mock(TipoEntradaRepository.class);
+        SolicitudOrganizadorRepository solicitudes = mock(SolicitudOrganizadorRepository.class);
+        PasswordEncoder encoder = mock(PasswordEncoder.class);
 
-                Usuario organizador = new Usuario("Organizador", "Pruebas", "organizador@ticketflow.com",
-                        "hash-actual", Usuario.Rol.ORGANIZADOR, null);
-                Usuario validador = new Usuario("Validador", "Pruebas", "validador@ticketflow.com",
-                        "hash-actual", Usuario.Rol.VALIDADOR, null);
-                validador.setOrganizadorResponsable(organizador);
+        Map<String, Usuario> usuariosGuardados = new HashMap<>();
+        Map<String, Evento> eventosGuardados = new HashMap<>();
+        Map<Long, List<TipoEntrada>> tiposGuardados = new HashMap<>();
+        Map<Long, List<SolicitudOrganizador>> solicitudesGuardadas = new HashMap<>();
+        AtomicLong proximoUsuarioId = new AtomicLong(1);
+        AtomicLong proximoEventoId = new AtomicLong(1);
 
-                when(usuarios.existsByEmail(anyString())).thenReturn(true);
-                when(usuarios.findByEmail("organizador@ticketflow.com"))
-                        .thenReturn(Optional.of(organizador));
-                when(usuarios.findByEmail("validador@ticketflow.com"))
-                        .thenReturn(Optional.of(validador));
-                when(eventos.existsByTituloAndOrganizador(anyString(), eq(organizador)))
-                        .thenReturn(true);
+        when(encoder.encode(anyString())).thenReturn("hash-demo");
+        when(usuarios.findByEmail(anyString())).thenAnswer(inv ->
+                Optional.ofNullable(usuariosGuardados.get(inv.getArgument(0))));
+        when(usuarios.save(any(Usuario.class))).thenAnswer(inv -> {
+            Usuario usuario = inv.getArgument(0);
+            if (usuario.getId() == null) {
+                usuario.setId(proximoUsuarioId.getAndIncrement());
+            }
+            usuariosGuardados.put(usuario.getEmail(), usuario);
+            return usuario;
+        });
+        when(eventos.findByTituloAndOrganizador(anyString(), any(Usuario.class)))
+                .thenAnswer(inv -> Optional.ofNullable(eventosGuardados.get(inv.getArgument(0))));
+        when(eventos.save(any(Evento.class))).thenAnswer(inv -> {
+            Evento evento = inv.getArgument(0);
+            if (evento.getId() == null) {
+                evento.setId(proximoEventoId.getAndIncrement());
+            }
+            eventosGuardados.put(evento.getTitulo(), evento);
+            return evento;
+        });
+        when(tipos.sumarCantidadTotal(anyLong())).thenAnswer(inv ->
+                tiposGuardados.getOrDefault(inv.getArgument(0), List.of()).stream()
+                        .mapToLong(t -> t.getCantidadTotal()).sum());
+        when(tipos.save(any(TipoEntrada.class))).thenAnswer(inv -> {
+            TipoEntrada tipo = inv.getArgument(0);
+            tiposGuardados.computeIfAbsent(tipo.getEvento().getId(), k -> new ArrayList<>()).add(tipo);
+            return tipo;
+        });
+        when(solicitudes.findBySolicitanteIdOrderByFechaSolicitudDescIdDesc(anyLong()))
+                .thenAnswer(inv -> List.copyOf(solicitudesGuardadas.getOrDefault(inv.getArgument(0), List.of())));
+        when(solicitudes.save(any(SolicitudOrganizador.class))).thenAnswer(inv -> {
+            SolicitudOrganizador solicitud = inv.getArgument(0);
+            solicitudesGuardadas.computeIfAbsent(
+                    solicitud.getSolicitante().getId(), k -> new ArrayList<>()).add(solicitud);
+            return solicitud;
+        });
 
-                new DataInitializer(usuarios, eventos, passwordEncoder).run();
+        DataInitializer inicializador = new DataInitializer(usuarios, eventos, tipos, solicitudes, encoder);
+        inicializador.run();
 
-                verify(usuarios, times(4)).existsByEmail(anyString());
-                verify(eventos, times(5)).existsByTituloAndOrganizador(anyString(), eq(organizador));
-                verify(usuarios, never()).save(any());
-                verify(eventos, never()).save(any());
-                verifyNoInteractions(passwordEncoder);
-        }
+        assertThat(usuariosGuardados).hasSize(8);
+        assertThat(eventosGuardados).hasSize(6);
+        assertThat(tiposGuardados.values().stream().mapToInt(List::size).sum()).isEqualTo(10);
+        assertThat(solicitudesGuardadas.values().stream().mapToInt(List::size).sum()).isEqualTo(3);
 
-        @Test
-        void reparaUnicamenteLaVinculacionDelValidadorDePruebaExistente() {
-                UsuarioRepository usuarios = mock(UsuarioRepository.class);
-                EventoRepository eventos = mock(EventoRepository.class);
-                PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+        assertThat(usuariosGuardados.get("demo.sinverificar@ticketflow.test").getEmailVerificado())
+                .isFalse();
+        assertThat(usuariosGuardados.get("validador@ticketflow.com").getOrganizadorResponsable())
+                .isSameAs(usuariosGuardados.get("organizador@ticketflow.com"));
 
-                Usuario organizador = new Usuario("Organizador", "Pruebas", "organizador@ticketflow.com",
-                        "hash-organizador", Usuario.Rol.ORGANIZADOR, null);
-                Usuario validador = new Usuario("Validador", "Pruebas", "validador@ticketflow.com",
-                        "hash-validador", Usuario.Rol.VALIDADOR, null);
-                validador.setActivo(false);
+        inicializador.run();
 
-                when(usuarios.existsByEmail(anyString())).thenReturn(true);
-                when(usuarios.findByEmail("organizador@ticketflow.com"))
-                        .thenReturn(Optional.of(organizador));
-                when(usuarios.findByEmail("validador@ticketflow.com"))
-                        .thenReturn(Optional.of(validador));
-                when(eventos.existsByTituloAndOrganizador(anyString(), eq(organizador)))
-                        .thenReturn(true);
+        assertThat(usuariosGuardados).hasSize(8);
+        assertThat(eventosGuardados).hasSize(6);
+        assertThat(tiposGuardados.values().stream().mapToInt(List::size).sum()).isEqualTo(10);
+        assertThat(solicitudesGuardadas.values().stream().mapToInt(List::size).sum()).isEqualTo(3);
 
-                new DataInitializer(usuarios, eventos, passwordEncoder).run();
-
-                assertThat(validador.getOrganizadorResponsable()).isSameAs(organizador);
-                assertThat(validador.getActivo()).isFalse();
-                assertThat(validador.getPasswordHash()).isEqualTo("hash-validador");
-                verify(usuarios).save(validador);
-                verifyNoInteractions(passwordEncoder);
-                verify(eventos, never()).save(any());
-        }
+        Long conciertoId = eventosGuardados.get("DEMO | Concierto con entradas disponibles").getId();
+        tiposGuardados.get(conciertoId).clear();
+        inicializador.run();
+        assertThat(tiposGuardados.get(conciertoId)).isEmpty();
+    }
 }

@@ -41,9 +41,7 @@ public class UsuarioService {
         String passwordHash = passwordEncoder.encode(password);
 
         // Si no se proporciona teléfono, guardamos null.
-        String telefonoNormalizado = telefono == null || telefono.isBlank()
-                ? null
-                : telefono.trim();
+        String telefonoNormalizado = TelefonoUtil.normalizar(telefono);
 
         Usuario usuario = new Usuario(
                 nombre,
@@ -63,9 +61,7 @@ public class UsuarioService {
         usuario.setApellidos(apellidos.trim());
 
         // Si no se proporciona teléfono, guardamos null.
-        String telefonoNormalizado = telefono == null || telefono.isBlank()
-                ? null
-                : telefono.trim();
+        String telefonoNormalizado = TelefonoUtil.normalizar(telefono);
 
         usuario.setTelefono(telefonoNormalizado);
 

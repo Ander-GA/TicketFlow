@@ -3,6 +3,7 @@ package com.tfg.ticketflow.dto.usuario;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public class UsuarioRegistroDTO {
@@ -24,7 +25,8 @@ public class UsuarioRegistroDTO {
     @Size(min = 8, max = 72, message = "La contraseña debe tener entre 8 y 72 caracteres")
     private String password;
 
-    @Size(max = 20, message = "El teléfono no puede superar los 20 caracteres")
+    @Size(max = 30, message = "El teléfono no puede superar los 30 caracteres")
+    @Pattern(regexp = "^\\s*$|^\\s*\\+?(?:[0-9] ?){8,14}[0-9]\\s*$", message = "El teléfono debe contener de 9 a 15 dígitos, sin letras")
     private String telefono;
 
     public UsuarioRegistroDTO() {

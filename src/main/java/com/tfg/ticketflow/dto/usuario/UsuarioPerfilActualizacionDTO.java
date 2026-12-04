@@ -2,6 +2,7 @@
 package com.tfg.ticketflow.dto.usuario;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public class UsuarioPerfilActualizacionDTO {
@@ -14,7 +15,8 @@ public class UsuarioPerfilActualizacionDTO {
     @Size(max = 150, message = "Los apellidos no pueden superar los 150 caracteres")
     private String apellidos;
 
-    @Size(max = 20, message = "El teléfono no puede superar los 20 caracteres")
+    @Size(max = 30, message = "El teléfono no puede superar los 30 caracteres")
+    @Pattern(regexp = "^\\s*$|^\\s*\\+?(?:[0-9] ?){8,14}[0-9]\\s*$", message = "El teléfono debe contener de 9 a 15 dígitos, sin letras")
     private String telefono;
 
     public UsuarioPerfilActualizacionDTO() {

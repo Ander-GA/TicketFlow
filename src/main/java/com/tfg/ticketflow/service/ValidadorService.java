@@ -49,7 +49,7 @@ public class ValidadorService {
         String nombreNormalizado = normalizarObligatorio(nombre, 100, "nombre");
         String apellidosNormalizados = normalizarObligatorio(apellidos, 150, "apellidos");
         String emailNormalizado = normalizarEmail(email);
-        String telefonoNormalizado = normalizarOpcional(telefono, 20, "teléfono");
+        String telefonoNormalizado = TelefonoUtil.normalizar(telefono);
 
         Usuario organizador = obtenerOrganizadorBloqueado(emailOrganizador);
         if (usuarioRepository.existsByEmail(emailNormalizado)) {
@@ -218,18 +218,6 @@ public class ValidadorService {
     private String normalizarObligatorio(String texto, int limite, String campo) {
         if (texto == null || texto.isBlank()) {
             throw new IllegalArgumentException("El campo " + campo + " es obligatorio.");
-        }
-        String normalizado = texto.trim();
-        if (normalizado.length() > limite) {
-            throw new IllegalArgumentException(
-                    "El campo " + campo + " no puede superar los " + limite + " caracteres.");
-        }
-        return normalizado;
-    }
-
-    private String normalizarOpcional(String texto, int limite, String campo) {
-        if (texto == null || texto.isBlank()) {
-            return null;
         }
         String normalizado = texto.trim();
         if (normalizado.length() > limite) {
