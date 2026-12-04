@@ -54,6 +54,15 @@ public class Usuario {
     @Column(nullable = false)
     private Boolean activo = true;
 
+    @Column(name = "codigo_verificacion_email_hash", unique = true, length = 64)
+    private String codigoVerificacionEmailHash;
+
+    @Column(name = "codigo_verificacion_email_expiracion")
+    private Instant codigoVerificacionEmailExpiracion;
+
+    @Column(name = "fecha_ultimo_envio_verificacion")
+    private Instant fechaUltimoEnvioVerificacion;
+
     // Solo se asigna a cuentas VALIDADOR. Cada empleado pertenece a un organizador.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "organizador_responsable_id")
@@ -109,6 +118,13 @@ public class Usuario {
     public void setEmailVerificado(Boolean emailVerificado) { this.emailVerificado = emailVerificado; }
     public Boolean getActivo() { return activo; }
     public void setActivo(Boolean activo) { this.activo = activo; }
+    public String getCodigoVerificacionEmailHash() { return codigoVerificacionEmailHash; }
+    public void setCodigoVerificacionEmailHash(String codigo) { this.codigoVerificacionEmailHash = codigo; }
+    public Instant getCodigoVerificacionEmailExpiracion() { return codigoVerificacionEmailExpiracion; }
+    public void setCodigoVerificacionEmailExpiracion(Instant fecha) { this.codigoVerificacionEmailExpiracion = fecha; }
+    public Instant getFechaUltimoEnvioVerificacion() { return fechaUltimoEnvioVerificacion; }
+    public void setFechaUltimoEnvioVerificacion(Instant fecha) { this.fechaUltimoEnvioVerificacion = fecha; }
+
     public Usuario getOrganizadorResponsable() { return organizadorResponsable; }
     public void setOrganizadorResponsable(Usuario organizadorResponsable) {
         this.organizadorResponsable = organizadorResponsable;

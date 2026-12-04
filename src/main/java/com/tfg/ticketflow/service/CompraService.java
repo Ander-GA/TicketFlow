@@ -112,7 +112,7 @@ public class CompraService {
             Entrada entrada = entradaRepository.save(new Entrada(compra, reserva, ahora));
             entradasEmitidas.add(entrada);
             movimientoEntradaRepository.save(new MovimientoEntrada(
-                    entrada, TipoMovimiento.EMISION, null, usuario, ahora));
+                    entrada, TipoMovimiento.EMISION, null, usuario, ahora, reserva.getPrecioUnitario(), null));
         }
 
         return new CompraRespuestaDTO(compra, entradasEmitidas);
@@ -123,7 +123,7 @@ public class CompraService {
         Usuario usuario = usuarioRepository.findByEmail(email)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No se ha encontrado el usuario."));
         return compraRepository.findByCompradorIdOrderByFechaCompraDescIdDesc(usuario.getId())
-                .stream().map(this::respuestaCompra).toList();
+                .stream().map(c -> respuestaCompra(c, false)).toList();
     }
 
     @Transactional(readOnly = true)
@@ -135,7 +135,11 @@ public class CompraService {
     }
 
     private CompraRespuestaDTO respuestaCompra(Compra compra) {
+        return respuestaCompra(compra, true);
+    }
+
+    private CompraRespuestaDTO respuestaCompra(Compra compra, boolean incluirCodigos) {
         return new CompraRespuestaDTO(compra,
-                entradaRepository.findByCompraIdOrderByIdAsc(compra.getId()));
+                entradaRepository.findByCompraIdOrderByIdAsc(compra.getId()), incluirCodigos);
     }
 }

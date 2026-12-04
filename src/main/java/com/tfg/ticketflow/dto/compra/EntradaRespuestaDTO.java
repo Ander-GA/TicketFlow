@@ -19,8 +19,12 @@ public class EntradaRespuestaDTO {
     private final Instant fechaEmision;
 
     public EntradaRespuestaDTO(Entrada entrada) {
+        this(entrada, true);
+    }
+
+    public EntradaRespuestaDTO(Entrada entrada, boolean incluirCodigo) {
         this.id = entrada.getId();
-        this.codigo = entrada.getCodigo();
+        this.codigo = incluirCodigo ? entrada.getCodigo() : null;
         this.compraId = entrada.getCompra().getId();
         this.eventoId = entrada.getEvento().getId();
         this.tituloEvento = entrada.getEvento().getTitulo();

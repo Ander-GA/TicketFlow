@@ -19,6 +19,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
         boolean existsByEmail(String email);
 
         @Lock(LockModeType.PESSIMISTIC_WRITE)
+        Optional<Usuario> findByCodigoVerificacionEmailHash(String codigoVerificacionEmailHash);
+
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
         Optional<Usuario> findBloqueadoByEmail(String email);
 
         // Se utiliza durante la resolución de solicitudes de organizador.

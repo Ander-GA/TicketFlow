@@ -2,6 +2,8 @@
 package com.tfg.ticketflow.dto.evento;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
+import com.tfg.ticketflow.entity.Evento.PoliticaPrecioReventa;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -34,6 +36,16 @@ public class EventoCreacionDTO {
     @Min(value = 1, message = "El aforo debe ser mayor que cero")
     private Integer aforoMaximo;
     private LocalDateTime fechaInicioVentaGeneral;
+    private PoliticaPrecioReventa politicaPrecioReventa;
+    private BigDecimal porcentajeMaximoReventa;
+    private LocalDateTime fechaLimiteReventa;
+
+    public PoliticaPrecioReventa getPoliticaPrecioReventa() { return politicaPrecioReventa; }
+    public void setPoliticaPrecioReventa(PoliticaPrecioReventa politicaPrecioReventa) { this.politicaPrecioReventa = politicaPrecioReventa; }
+    public BigDecimal getPorcentajeMaximoReventa() { return porcentajeMaximoReventa; }
+    public void setPorcentajeMaximoReventa(BigDecimal porcentajeMaximoReventa) { this.porcentajeMaximoReventa = porcentajeMaximoReventa; }
+    public LocalDateTime getFechaLimiteReventa() { return fechaLimiteReventa; }
+    public void setFechaLimiteReventa(LocalDateTime fechaLimiteReventa) { this.fechaLimiteReventa = fechaLimiteReventa; }
 
     public EventoCreacionDTO() {
     }

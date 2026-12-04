@@ -8,6 +8,9 @@ import com.tfg.ticketflow.dto.usuario.UsuarioCambioPasswordDTO;
 import com.tfg.ticketflow.dto.usuario.UsuarioPerfilActualizacionDTO;
 import com.tfg.ticketflow.dto.usuario.UsuarioRegistroDTO;
 import com.tfg.ticketflow.dto.usuario.UsuarioRespuestaDTO;
+import com.tfg.ticketflow.dto.usuario.SolicitudVerificacionEmailDTO;
+import com.tfg.ticketflow.dto.usuario.ConfirmacionVerificacionEmailDTO;
+import com.tfg.ticketflow.service.VerificacionEmailService;
 import com.tfg.ticketflow.entity.Usuario;
 import com.tfg.ticketflow.service.UsuarioService;
 
@@ -22,9 +25,11 @@ import jakarta.validation.Valid;
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
+    private final VerificacionEmailService verificacionEmailService;
 
-    public UsuarioController(UsuarioService usuarioService) {
+    public UsuarioController(UsuarioService usuarioService, VerificacionEmailService verificacionEmailService) {
         this.usuarioService = usuarioService;
+        this.verificacionEmailService = verificacionEmailService;
     }
 
     @PostMapping("/registro")
@@ -37,9 +42,25 @@ public class UsuarioController {
             datos.getPassword(),
             datos.getTelefono()
     );
+        // El registro persiste antes de enviar el correo; se puede solicitar reenvío.
+        verificacionEmailService.solicitar(usuario.getEmail());
         UsuarioRespuestaDTO respuesta = new UsuarioRespuestaDTO(usuario);
-
         return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
+    }
+
+    @PostMapping("/verificacion-email/solicitar")
+    public ResponseEntity<Void> solicitarVerificacion(
+            @Valid @RequestBody SolicitudVerificacionEmailDTO datos) {
+        // Misma respuesta para emails existentes y desconocidos: evita enumeración de cuentas.
+        verificacionEmailService.solicitar(datos.getEmail());
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/verificacion-email/confirmar")
+    public ResponseEntity<Void> confirmarVerificacion(
+            @Valid @RequestBody ConfirmacionVerificacionEmailDTO datos) {
+        verificacionEmailService.confirmar(datos.getCodigo());
+        return ResponseEntity.noContent().build();
     }
 
     @SecurityRequirement(name = "bearerAuth")

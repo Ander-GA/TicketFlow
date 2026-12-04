@@ -76,6 +76,17 @@ public class SolicitudOrganizadorService {
                 .stream().map(SolicitudOrganizadorRespuestaDTO::new).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<SolicitudOrganizadorRespuestaDTO> obtenerHistorialDeSolicitante(
+            Long solicitanteId, String emailAdministrador) {
+        comprobarAdministrador(emailAdministrador);
+        if (solicitanteId == null || solicitanteId <= 0) {
+            throw new IllegalArgumentException("El identificador del solicitante no es válido.");
+        }
+        return solicitudRepository.findBySolicitanteIdOrderByFechaSolicitudDescIdDesc(solicitanteId)
+                .stream().map(SolicitudOrganizadorRespuestaDTO::new).toList();
+    }
+
     // Bloqueo obligatorio en este orden: solicitante -> solicitud.
     @Transactional
     public SolicitudOrganizadorRespuestaDTO aprobar(Long solicitudId, String emailAdministrador) {

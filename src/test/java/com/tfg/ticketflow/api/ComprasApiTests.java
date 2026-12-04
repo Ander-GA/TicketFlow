@@ -1,11 +1,13 @@
 package com.tfg.ticketflow.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -24,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import com.tfg.ticketflow.entity.Evento;
+import com.tfg.ticketflow.entity.Entrada.EstadoEntrada;
 import com.tfg.ticketflow.entity.MovimientoEntrada.TipoMovimiento;
 import com.tfg.ticketflow.entity.Reserva.EstadoReserva;
 import com.tfg.ticketflow.entity.TipoEntrada;
@@ -73,14 +76,20 @@ class ComprasApiTests extends ApiTestSupport {
         assertThat(entradas.count()).isEqualTo(6);
         assertThat(movimientosEntrada.count()).isEqualTo(6);
         assertThat(movimientosEntrada.findAll())
-                .allSatisfy(m -> assertThat(m.getTipo()).isEqualTo(TipoMovimiento.EMISION));
+                .allSatisfy(m -> {
+                    assertThat(m.getTipo()).isEqualTo(TipoMovimiento.EMISION);
+                    assertThat(m.getPrecioOperacion()).isEqualByComparingTo("15.00");
+                    assertThat(m.getValidador()).isNull();
+                });
 
         mvc.perform(get(COMPRAS + "/mis-compras").header(AUTHORIZATION, token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2));
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].entradas[0].codigo").value(nullValue()));
         mvc.perform(get("/api/v1/entradas/mis-entradas").header(AUTHORIZATION, token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(6));
+                .andExpect(jsonPath("$.length()").value(6))
+                .andExpect(jsonPath("$[0].codigo").isString());
     }
 
     @Test
@@ -170,6 +179,23 @@ class ComprasApiTests extends ApiTestSupport {
             inicio.countDown();
             ejecutor.shutdownNow();
         }
+    }
+
+    @Test
+    void cancelarEventoAnulaEntradasYRegistraMovimientos() throws Exception {
+        var datos = prepararEvento(4);
+        String token = iniciarSesion(COMPRADOR, PASSWORD);
+        Long reservaId = crearReserva(token, datos.eventoId(), datos.tipoId(), 2,
+                "clave-cancelacion-entradas-123456");
+        confirmar(token, reservaId);
+        String organizador = iniciarSesion(ORGANIZADOR, PASSWORD);
+        mvc.perform(patch(EVENTOS + "/{id}/cancelar", datos.eventoId())
+                        .header(AUTHORIZATION, organizador))
+                .andExpect(status().isOk());
+        assertThat(entradas.findAll())
+                .allSatisfy(e -> assertThat(e.getEstado()).isEqualTo(EstadoEntrada.ANULADA));
+        assertThat(movimientosEntrada.findAll().stream()
+                .filter(m -> m.getTipo() == TipoMovimiento.ANULACION).count()).isEqualTo(2);
     }
 
     private DatosEvento prepararEvento(int cupo) {

@@ -1,6 +1,7 @@
 package com.tfg.ticketflow.entity;
 
 import java.time.Instant;
+import java.math.BigDecimal;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -48,6 +49,15 @@ public class MovimientoEntrada {
     @Column(name = "fecha_movimiento", nullable = false)
     private Instant fechaMovimiento;
 
+    // Precio realmente aplicado a EMISION/REVENTA. Null para operaciones sin precio registrado.
+    @Column(name = "precio_operacion", precision = 10, scale = 2)
+    private BigDecimal precioOperacion;
+
+    // Solo se utiliza para un movimiento de VALIDACION exitoso.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "validador_id")
+    private Usuario validador;
+
     public MovimientoEntrada() {
     }
 
@@ -60,10 +70,26 @@ public class MovimientoEntrada {
         this.fechaMovimiento = fechaMovimiento;
     }
 
+    public MovimientoEntrada(Entrada entrada, TipoMovimiento tipo,
+            Usuario propietarioAnterior, Usuario propietarioNuevo, Instant fechaMovimiento,
+            BigDecimal precioOperacion, Usuario validador) {
+        this(entrada, tipo, propietarioAnterior, propietarioNuevo, fechaMovimiento);
+        if (precioOperacion != null && precioOperacion.signum() < 0) {
+            throw new IllegalArgumentException("El precio no puede ser negativo.");
+        }
+        if (validador != null && tipo != TipoMovimiento.VALIDACION) {
+            throw new IllegalArgumentException("Solo una validación puede tener validador.");
+        }
+        this.precioOperacion = precioOperacion;
+        this.validador = validador;
+    }
+
     public Long getId() { return id; }
     public Entrada getEntrada() { return entrada; }
     public TipoMovimiento getTipo() { return tipo; }
     public Usuario getPropietarioAnterior() { return propietarioAnterior; }
     public Usuario getPropietarioNuevo() { return propietarioNuevo; }
     public Instant getFechaMovimiento() { return fechaMovimiento; }
+    public BigDecimal getPrecioOperacion() { return precioOperacion; }
+    public Usuario getValidador() { return validador; }
 }

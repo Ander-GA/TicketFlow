@@ -19,13 +19,18 @@ public class CompraRespuestaDTO {
     private final List<EntradaRespuestaDTO> entradas;
 
     public CompraRespuestaDTO(Compra compra, List<Entrada> entradas) {
+        this(compra, entradas, true);
+    }
+
+    public CompraRespuestaDTO(Compra compra, List<Entrada> entradas, boolean incluirCodigos) {
         this.id = compra.getId();
         this.reservaId = compra.getReserva().getId();
         this.compradorId = compra.getComprador().getId();
         this.fechaCompra = compra.getFechaCompra();
         this.importeTotal = compra.getImporteTotal();
         this.estado = compra.getEstado();
-        this.entradas = entradas.stream().map(EntradaRespuestaDTO::new).toList();
+        this.entradas = entradas.stream().map(e -> new EntradaRespuestaDTO(e,
+                incluirCodigos && e.getPropietario().getId().equals(compra.getComprador().getId()))).toList();
     }
 
     public Long getId() { return id; }

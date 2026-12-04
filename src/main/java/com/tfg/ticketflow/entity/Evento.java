@@ -2,6 +2,7 @@
 package com.tfg.ticketflow.entity;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 import jakarta.persistence.*;
 
@@ -47,6 +48,23 @@ public class Evento {
         CANCELADO,
         FINALIZADO
     }
+
+    public enum PoliticaPrecioReventa {
+        PRECIO_ORIGINAL,
+        PORCENTAJE_MAXIMO,
+        SIN_LIMITE
+    }
+
+    // Nullable para migrar con ddl-auto=update: los eventos antiguos se interpretan con 0%.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "politica_precio_reventa", length = 30)
+    private PoliticaPrecioReventa politicaPrecioReventa = PoliticaPrecioReventa.PRECIO_ORIGINAL;
+
+    @Column(name = "porcentaje_maximo_reventa", precision = 7, scale = 2)
+    private BigDecimal porcentajeMaximoReventa;
+
+    @Column(name = "fecha_limite_reventa")
+    private LocalDateTime fechaLimiteReventa;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -165,6 +183,21 @@ public class Evento {
 
     public void setFechaCreacion(LocalDateTime fechaCreacion) {
         this.fechaCreacion = fechaCreacion;
+    }
+
+    public PoliticaPrecioReventa getPoliticaPrecioReventa() {
+        return politicaPrecioReventa == null ? PoliticaPrecioReventa.PRECIO_ORIGINAL : politicaPrecioReventa;
+    }
+    public void setPoliticaPrecioReventa(PoliticaPrecioReventa politicaPrecioReventa) {
+        this.politicaPrecioReventa = politicaPrecioReventa;
+    }
+    public BigDecimal getPorcentajeMaximoReventa() { return porcentajeMaximoReventa; }
+    public void setPorcentajeMaximoReventa(BigDecimal porcentajeMaximoReventa) {
+        this.porcentajeMaximoReventa = porcentajeMaximoReventa;
+    }
+    public LocalDateTime getFechaLimiteReventa() { return fechaLimiteReventa; }
+    public void setFechaLimiteReventa(LocalDateTime fechaLimiteReventa) {
+        this.fechaLimiteReventa = fechaLimiteReventa;
     }
 
     public EstadoEvento getEstado() {

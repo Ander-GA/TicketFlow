@@ -18,6 +18,8 @@ import jakarta.persistence.LockModeType;
 
 public interface ReservaRepository extends JpaRepository<Reserva, Long> {
 
+        boolean existsByEventoId(Long eventoId);
+
         @EntityGraph(attributePaths = { "evento", "tipoEntrada" })
         Optional<Reserva> findByUsuarioIdAndClaveIdempotenciaHash(Long usuarioId, String claveIdempotenciaHash);
 

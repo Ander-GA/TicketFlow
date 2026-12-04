@@ -13,6 +13,7 @@ public class UsuarioRespuestaDTO {
     private String telefono;
     private Usuario.Rol rol;
     private LocalDateTime fechaRegistro;
+    private Boolean emailVerificado;
 
     public UsuarioRespuestaDTO(Usuario usuario) {
         this.id = usuario.getId();
@@ -22,6 +23,7 @@ public class UsuarioRespuestaDTO {
         this.telefono = usuario.getTelefono();
         this.rol = usuario.getRol();
         this.fechaRegistro = usuario.getFechaRegistro();
+        this.emailVerificado = usuario.getEmailVerificado();
     }
 
     public Long getId() {
@@ -51,4 +53,5 @@ public class UsuarioRespuestaDTO {
     public LocalDateTime getFechaRegistro() {
         return fechaRegistro;
     }
+    public Boolean getEmailVerificado() { return emailVerificado; }
 }

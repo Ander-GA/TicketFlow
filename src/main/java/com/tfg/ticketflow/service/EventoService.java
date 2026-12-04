@@ -1,7 +1,9 @@
 
 package com.tfg.ticketflow.service;
 
+import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -11,11 +13,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.tfg.ticketflow.entity.Evento;
+import com.tfg.ticketflow.entity.Evento.PoliticaPrecioReventa;
+import com.tfg.ticketflow.entity.Entrada;
+import com.tfg.ticketflow.entity.MovimientoEntrada;
+import com.tfg.ticketflow.entity.MovimientoEntrada.TipoMovimiento;
 import com.tfg.ticketflow.entity.Reserva.EstadoReserva;
 import com.tfg.ticketflow.entity.Usuario;
 import com.tfg.ticketflow.exception.ConflictoNegocioException;
 import com.tfg.ticketflow.exception.RecursoNoEncontradoException;
 import com.tfg.ticketflow.repository.EventoRepository;
+import com.tfg.ticketflow.repository.EntradaRepository;
+import com.tfg.ticketflow.repository.MovimientoEntradaRepository;
 import com.tfg.ticketflow.repository.ReservaRepository;
 import com.tfg.ticketflow.repository.TipoEntradaRepository;
 
@@ -25,16 +33,23 @@ public class EventoService {
         private final EventoRepository eventoRepository;
         private final TipoEntradaRepository tipoEntradaRepository;
         private final ReservaRepository reservaRepository;
+        private final EntradaRepository entradaRepository;
+        private final MovimientoEntradaRepository movimientoEntradaRepository;
         private final Clock clock;
 
         public EventoService(
                 EventoRepository eventoRepository,
                 TipoEntradaRepository tipoEntradaRepository,
-                ReservaRepository reservaRepository, Clock reservasClock) {
+                ReservaRepository reservaRepository,
+                EntradaRepository entradaRepository,
+                MovimientoEntradaRepository movimientoEntradaRepository,
+                Clock reservasClock) {
 
                 this.eventoRepository = eventoRepository;
                 this.tipoEntradaRepository = tipoEntradaRepository;
                 this.reservaRepository = reservaRepository;
+                this.entradaRepository = entradaRepository;
+                this.movimientoEntradaRepository = movimientoEntradaRepository;
                 this.clock = reservasClock;
         }
 
@@ -61,7 +76,19 @@ public class EventoService {
                 LocalDateTime fechaInicio, LocalDateTime fechaFin,
                 String ubicacion, String direccion, Integer aforoMaximo,
                 LocalDateTime fechaInicioVentaGeneral, Usuario organizador) {
+                return crearEvento(titulo, descripcion, fechaInicio, fechaFin,
+                        ubicacion, direccion, aforoMaximo, fechaInicioVentaGeneral,
+                        null, null, null, organizador);
+        }
 
+        @Transactional
+        public Evento crearEvento(String titulo, String descripcion,
+                LocalDateTime fechaInicio, LocalDateTime fechaFin,
+                String ubicacion, String direccion, Integer aforoMaximo,
+                LocalDateTime fechaInicioVentaGeneral, PoliticaPrecioReventa politica,
+                BigDecimal porcentaje, LocalDateTime limiteReventa, Usuario organizador) {
+
+                validarPolitica(politica, porcentaje, limiteReventa, fechaInicio);
                 validarFechas(fechaInicio, fechaFin, fechaInicioVentaGeneral);
                 validarAforo(aforoMaximo);
 
@@ -77,6 +104,10 @@ public class EventoService {
                         organizador
                 );
                 evento.setFechaInicioVentaGeneral(fechaInicioVentaGeneral);
+                evento.setPoliticaPrecioReventa(
+                        politica == null ? PoliticaPrecioReventa.PRECIO_ORIGINAL : politica);
+                evento.setPorcentajeMaximoReventa(porcentaje);
+                evento.setFechaLimiteReventa(limiteReventa);
 
                 return eventoRepository.save(evento);
         }
@@ -140,6 +171,20 @@ public class EventoService {
                 LocalDateTime fechaInicio, LocalDateTime fechaFin,
                 String ubicacion, String direccion, Integer aforoMaximo,
                 LocalDateTime nuevaFechaVenta, boolean incluyeFechaVenta) {
+                return actualizarEvento(id, organizador, titulo, descripcion,
+                        fechaInicio, fechaFin, ubicacion, direccion, aforoMaximo,
+                        nuevaFechaVenta, incluyeFechaVenta, null, null, null, false, false);
+        }
+
+        @Transactional
+        public Evento actualizarEvento(Long id, Usuario organizador,
+                String titulo, String descripcion,
+                LocalDateTime fechaInicio, LocalDateTime fechaFin,
+                String ubicacion, String direccion, Integer aforoMaximo,
+                LocalDateTime nuevaFechaVenta, boolean incluyeFechaVenta,
+                PoliticaPrecioReventa nuevaPolitica, BigDecimal nuevoPorcentaje,
+                LocalDateTime nuevoLimiteReventa, boolean incluyePolitica,
+                boolean incluyeLimiteReventa) {
 
                 Evento evento =
                         eventoRepository.buscarParaModificar(id, organizador)
@@ -170,6 +215,24 @@ public class EventoService {
                 LocalDateTime fechaVenta = incluyeFechaVenta ? nuevaFechaVenta : fechaVentaActual;
                 validarFechas(fechaInicio, fechaFin, fechaVenta);
                 validarAforo(aforoMaximo);
+                PoliticaPrecioReventa politicaActual = evento.getPoliticaPrecioReventa();
+                PoliticaPrecioReventa politica = incluyePolitica && nuevaPolitica != null
+                        ? nuevaPolitica : politicaActual;
+                BigDecimal porcentajeActual = evento.getPorcentajeMaximoReventa();
+                BigDecimal porcentaje = nuevoPorcentaje;
+                if (porcentaje == null && politica == PoliticaPrecioReventa.PORCENTAJE_MAXIMO) {
+                        porcentaje = porcentajeActual;
+                }
+                LocalDateTime limite = incluyeLimiteReventa
+                        ? nuevoLimiteReventa : evento.getFechaLimiteReventa();
+                validarPolitica(politica, porcentaje, limite, fechaInicio);
+                boolean cambiaPolitica = politica != politicaActual
+                        || !Objects.equals(normalizarPorcentaje(porcentaje), normalizarPorcentaje(porcentajeActual))
+                        || !Objects.equals(limite, evento.getFechaLimiteReventa());
+                if (cambiaPolitica && reservaRepository.existsByEventoId(id)) {
+                        throw new ConflictoNegocioException(
+                                "No se puede cambiar la política de reventa tras la primera reserva.");
+                }
 
                 boolean cambiaFechaOUbicacion = !Objects.equals(fechaInicio, evento.getFechaInicio())
                         || !Objects.equals(fechaFin, evento.getFechaFin())
@@ -199,10 +262,37 @@ public class EventoService {
                 evento.setDireccion(direccion.trim());
                 evento.setAforoMaximo(aforoMaximo);
                 evento.setFechaInicioVentaGeneral(fechaVenta);
+                evento.setPoliticaPrecioReventa(politica);
+                evento.setPorcentajeMaximoReventa(porcentaje);
+                evento.setFechaLimiteReventa(limite);
 
                 // No modificamos evento.getImagen()
 
                 return eventoRepository.save(evento);
+        }
+
+        private BigDecimal normalizarPorcentaje(BigDecimal porcentaje) {
+                return porcentaje == null ? null : porcentaje.stripTrailingZeros();
+        }
+
+        private void validarPolitica(PoliticaPrecioReventa politica, BigDecimal porcentaje,
+                LocalDateTime limite, LocalDateTime inicio) {
+                PoliticaPrecioReventa efectiva = politica == null
+                        ? PoliticaPrecioReventa.PRECIO_ORIGINAL : politica;
+                if (efectiva == PoliticaPrecioReventa.PORCENTAJE_MAXIMO) {
+                        if (porcentaje == null || porcentaje.signum() < 0 || porcentaje.scale() > 2
+                                || porcentaje.compareTo(new BigDecimal("10000")) > 0) {
+                                throw new IllegalArgumentException(
+                                        "El porcentaje máximo requiere un número no negativo y hasta dos decimales.");
+                        }
+                } else if (porcentaje != null) {
+                        throw new IllegalArgumentException(
+                                "El porcentaje solo se usa con PORCENTAJE_MAXIMO.");
+                }
+                if (limite != null && (inicio == null || !limite.isBefore(inicio))) {
+                        throw new IllegalArgumentException(
+                                "La fecha límite de reventa debe ser anterior al evento.");
+                }
         }
 
         // Publicar un evento
@@ -268,7 +358,14 @@ public class EventoService {
                         "No se puede cancelar un evento finalizado.");
                 }
 
-                reservaRepository.cancelarActivasDelEvento(id, EstadoReserva.ACTIVA, EstadoReserva.CANCELADA, clock.instant());
+                Instant ahora = clock.instant();
+                reservaRepository.cancelarActivasDelEvento(id, EstadoReserva.ACTIVA, EstadoReserva.CANCELADA, ahora);
+                for (Entrada entrada : entradaRepository.findByEventoIdAndEstado(
+                        id, Entrada.EstadoEntrada.VIGENTE)) {
+                        entrada.setEstado(Entrada.EstadoEntrada.ANULADA);
+                        movimientoEntradaRepository.save(new MovimientoEntrada(
+                                entrada, TipoMovimiento.ANULACION, null, null, ahora));
+                }
                 evento.setEstado(Evento.EstadoEvento.CANCELADO);
 
                 return eventoRepository.save(evento);

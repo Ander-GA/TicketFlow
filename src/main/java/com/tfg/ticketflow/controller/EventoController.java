@@ -57,6 +57,9 @@ public class EventoController {
                         datos.getDireccion(),
                         datos.getAforoMaximo(),
                         datos.getFechaInicioVentaGeneral(),
+                        datos.getPoliticaPrecioReventa(),
+                        datos.getPorcentajeMaximoReventa(),
+                        datos.getFechaLimiteReventa(),
                         organizador
                 );
 
@@ -137,7 +140,12 @@ public class EventoController {
                         datos.getDireccion(),
                         datos.getAforoMaximo(),
                         datos.getFechaInicioVentaGeneral(),
-                        datos.incluyeFechaInicioVentaGeneral()
+                        datos.incluyeFechaInicioVentaGeneral(),
+                        datos.getPoliticaPrecioReventa(),
+                        datos.getPorcentajeMaximoReventa(),
+                        datos.getFechaLimiteReventa(),
+                        datos.getPoliticaPrecioReventa() != null || datos.getPorcentajeMaximoReventa() != null,
+                        datos.incluyeFechaLimiteReventa()
                 );
 
                 return ResponseEntity.ok(new EventoRespuestaDTO(evento));

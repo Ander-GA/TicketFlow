@@ -36,7 +36,9 @@ public class SecurityConfig {
                 // Registro y login
                 .requestMatchers(
                         HttpMethod.POST,
-                        "/api/v1/usuarios/registro", "/api/v1/auth/login"
+                        "/api/v1/usuarios/registro", "/api/v1/auth/login",
+                        "/api/v1/usuarios/verificacion-email/solicitar",
+                        "/api/v1/usuarios/verificacion-email/confirmar"
                 ).permitAll()
 
                 // Activación sin JWT: el código aleatorio actúa como credencial.
@@ -61,7 +63,9 @@ public class SecurityConfig {
 
                 // Gestión administrativa de solicitudes
                 .requestMatchers(
-                        HttpMethod.GET, "/api/v1/admin/solicitudes-organizador"
+                        HttpMethod.GET,
+                        "/api/v1/admin/solicitudes-organizador",
+                        "/api/v1/admin/solicitudes-organizador/historial/*"
                 ).hasRole("ADMIN")
 
                 .requestMatchers(

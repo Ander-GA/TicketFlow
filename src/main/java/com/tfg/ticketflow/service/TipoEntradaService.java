@@ -12,9 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 import com.tfg.ticketflow.entity.Evento;
 import com.tfg.ticketflow.entity.TipoEntrada;
 import com.tfg.ticketflow.entity.Usuario;
+import com.tfg.ticketflow.entity.Reserva.EstadoReserva;
 import com.tfg.ticketflow.exception.ConflictoNegocioException;
 import com.tfg.ticketflow.exception.RecursoNoEncontradoException;
 import com.tfg.ticketflow.repository.EventoRepository;
+import com.tfg.ticketflow.repository.ReservaRepository;
 import com.tfg.ticketflow.repository.TipoEntradaRepository;
 
 @Service
@@ -22,12 +24,15 @@ public class TipoEntradaService {
 
     private final TipoEntradaRepository tipoEntradaRepository;
     private final EventoRepository eventoRepository;
+    private final ReservaRepository reservaRepository;
     private final Clock clock;
 
     public TipoEntradaService(TipoEntradaRepository tipoEntradaRepository,
-            EventoRepository eventoRepository, Clock reservasClock) {
+            EventoRepository eventoRepository, ReservaRepository reservaRepository,
+            Clock reservasClock) {
         this.tipoEntradaRepository = tipoEntradaRepository;
         this.eventoRepository = eventoRepository;
+        this.reservaRepository = reservaRepository;
         this.clock = reservasClock;
     }
 
@@ -95,18 +100,19 @@ public class TipoEntradaService {
         }
 
         if (tipo.isCondicionesBloqueadas()) {
-            boolean cambianCondiciones = !tipo.getNombre().equals(nombreNormalizado)
-                    || !Objects.equals(tipo.getDescripcion(), descripcionNormalizada)
-                    || tipo.getPrecio().compareTo(precio) != 0
+            // Cambios editoriales permitidos: nombre y descripción, sin alterar derechos adquiridos.
+            boolean cambianCondiciones = tipo.getPrecio().compareTo(precio) != 0
                     || !Objects.equals(tipo.getFechaInicioVenta(), fechaInicioVenta);
             if (cambianCondiciones) {
                 throw new ConflictoNegocioException(
                         "No se pueden modificar las condiciones de un tipo con reservas o compras registradas.");
             }
-            // Hasta disponer del recuento de compromisos, prohibimos reducciones tras bloquear.
-            if (cantidadTotal < tipo.getCantidadTotal()) {
+            // Las plazas confirmadas y las reservas activas no caducadas siguen comprometidas.
+            long comprometidas = reservaRepository.sumarComprometidasPorTipo(tipoId,
+                    EstadoReserva.ACTIVA, EstadoReserva.CONFIRMADA, clock.instant());
+            if (cantidadTotal < comprometidas) {
                 throw new ConflictoNegocioException(
-                        "No se puede reducir el cupo de un tipo con condiciones bloqueadas.");
+                        "El cupo no puede quedar por debajo de plazas vendidas o reservadas.");
             }
         }
 

@@ -2,6 +2,8 @@
 package com.tfg.ticketflow.dto.evento;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
+import com.tfg.ticketflow.entity.Evento.PoliticaPrecioReventa;
 
 import com.tfg.ticketflow.entity.Evento;
 import com.tfg.ticketflow.entity.Evento.EstadoEvento;
@@ -18,6 +20,9 @@ public class EventoRespuestaDTO {
     private String imagen;
     private Integer aforoMaximo;
     private LocalDateTime fechaInicioVentaGeneral;
+    private PoliticaPrecioReventa politicaPrecioReventa;
+    private BigDecimal porcentajeMaximoReventa;
+    private LocalDateTime fechaLimiteReventa;
     private LocalDateTime fechaCreacion;
     private EstadoEvento estado;
     private Long organizadorId;
@@ -34,6 +39,9 @@ public class EventoRespuestaDTO {
         this.imagen = evento.getImagen();
         this.aforoMaximo = evento.getAforoMaximo();
         this.fechaInicioVentaGeneral = evento.getFechaInicioVentaGeneral();
+        this.politicaPrecioReventa = evento.getPoliticaPrecioReventa();
+        this.porcentajeMaximoReventa = evento.getPorcentajeMaximoReventa();
+        this.fechaLimiteReventa = evento.getFechaLimiteReventa();
         this.fechaCreacion = evento.getFechaCreacion();
         this.estado = evento.getEstado();
         this.organizadorId = evento.getOrganizador().getId();
@@ -121,6 +129,10 @@ public class EventoRespuestaDTO {
     public void setFechaInicioVentaGeneral(LocalDateTime fechaInicioVentaGeneral) {
         this.fechaInicioVentaGeneral = fechaInicioVentaGeneral;
     }
+
+    public PoliticaPrecioReventa getPoliticaPrecioReventa() { return politicaPrecioReventa; }
+    public BigDecimal getPorcentajeMaximoReventa() { return porcentajeMaximoReventa; }
+    public LocalDateTime getFechaLimiteReventa() { return fechaLimiteReventa; }
 
     public LocalDateTime getFechaCreacion() {
         return fechaCreacion;

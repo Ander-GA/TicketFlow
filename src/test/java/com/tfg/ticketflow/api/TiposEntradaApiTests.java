@@ -193,8 +193,8 @@ class TiposEntradaApiTests extends ApiTestSupport {
         tipo.bloquearCondiciones();
         long id = tiposEntrada.save(tipo).getId();
 
-        editar(id, datosTipo("Modificada", 20)).andExpect(status().isConflict());
-        editar(id, datosTipo("General", 19)).andExpect(status().isConflict());
+        editar(id, datosTipo("Modificada", 20)).andExpect(status().isOk());
+        editar(id, datosTipo("General", 19)).andExpect(status().isOk());
         editar(id, datosTipo("General", 21)).andExpect(status().isOk());
         borrar(id).andExpect(status().isConflict());
     }

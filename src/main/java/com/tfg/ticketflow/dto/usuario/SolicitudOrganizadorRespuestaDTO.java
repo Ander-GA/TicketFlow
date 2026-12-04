@@ -17,6 +17,7 @@ public class SolicitudOrganizadorRespuestaDTO {
     private final Instant fechaSolicitud;
     private final Instant fechaResolucion;
     private final Long administradorId;
+    private final String nombreAdministrador;
     private final String observacionResolucion;
 
     public SolicitudOrganizadorRespuestaDTO(SolicitudOrganizador solicitud) {
@@ -32,6 +33,8 @@ public class SolicitudOrganizadorRespuestaDTO {
         this.fechaSolicitud = solicitud.getFechaSolicitud();
         this.fechaResolucion = solicitud.getFechaResolucion();
         this.administradorId = administrador == null ? null : administrador.getId();
+        this.nombreAdministrador = administrador == null ? null
+                : administrador.getNombre() + " " + administrador.getApellidos();
         this.observacionResolucion = solicitud.getObservacionResolucion();
     }
 
@@ -44,5 +47,6 @@ public class SolicitudOrganizadorRespuestaDTO {
     public Instant getFechaSolicitud() { return fechaSolicitud; }
     public Instant getFechaResolucion() { return fechaResolucion; }
     public Long getAdministradorId() { return administradorId; }
+    public String getNombreAdministrador() { return nombreAdministrador; }
     public String getObservacionResolucion() { return observacionResolucion; }
 }

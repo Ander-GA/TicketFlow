@@ -56,6 +56,13 @@ public class SolicitudOrganizadorController {
         return ResponseEntity.ok(solicitudService.obtenerPendientes(autenticacion.getName()));
     }
 
+    @GetMapping("/admin/solicitudes-organizador/historial/{solicitanteId}")
+    public ResponseEntity<List<SolicitudOrganizadorRespuestaDTO>> historialDeSolicitante(
+            @PathVariable Long solicitanteId, Authentication autenticacion) {
+        return ResponseEntity.ok(solicitudService.obtenerHistorialDeSolicitante(
+                solicitanteId, autenticacion.getName()));
+    }
+
     @PatchMapping("/admin/solicitudes-organizador/{id}/aprobar")
     public ResponseEntity<SolicitudOrganizadorRespuestaDTO> aprobar(
             @PathVariable Long id, Authentication autenticacion) {
