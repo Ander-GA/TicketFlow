@@ -1,0 +1,42 @@
+.detail-shell { padding-top: 2rem; }
+.back-link { color: #536883; font-size: .88rem; font-weight: 720; text-decoration: none; display: inline-flex; gap: .6rem; align-items: center; padding: .5rem 0; }
+.back-link:hover, .location-link:hover { text-decoration: underline; }
+.detail-heading { display: flex; justify-content: space-between; gap: 2rem; align-items: end; padding: 2.2rem 0 2.1rem; }
+.detail-heading h1 { margin: .7rem 0 .65rem; max-width: 20ch; font-size: clamp(2rem,4vw,3.8rem); line-height: 1.1; font-weight: 860; letter-spacing: -.06em; }
+.detail-heading p { color: var(--color-muted); margin: 0; }
+.event-status { white-space: nowrap; border-radius: 100px; padding: .5rem .85rem; background: #dcefe4; color: #28714e; font-size: .75rem; font-weight: 800; }
+.event-status--past { background: #eaedf0; color: #677286; }
+.detail-grid { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(275px,.75fr); gap: 2.2rem; align-items: start; }
+.cover { position: relative; border-radius: 1rem; overflow: hidden; aspect-ratio: 1.7; background: linear-gradient(125deg,#203f62,#19806e); }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover--without-image { display: grid; place-items: center; background: radial-gradient(circle at 75% 30%,rgba(255,255,255,.16),transparent 40%),linear-gradient(125deg,#243d62,#1a686e); }
+.cover--without-image > span { transform: rotate(-12deg); color: rgba(255,255,255,.82); font-size: clamp(4rem,12vw,9rem); font-weight: 920; letter-spacing: -.13em; }
+.cover--without-image > span span { color: var(--color-accent); font-size: .46em; vertical-align: top; }
+.description-section { margin: 3rem 0; }
+.description-section h2 { margin: .75rem 0 1rem; font-size: 1.65rem; font-weight: 850; letter-spacing: -.045em; }
+.description-section p { color: #506177; line-height: 1.82; margin: .6rem 0; white-space: pre-line; max-width: 75ch; }
+.description-section .location-name { color: var(--color-ink); font-weight: 800; }
+.location-link { font-weight: 790; color: #294d72; display: inline-block; margin-top: .6rem; text-decoration: none; }
+.summary { background: #101927; border-radius: 1rem; color: #fff; padding: 1.8rem; position: sticky; top: 1.5rem; box-shadow: 0 15px 40px rgba(17,31,51,.1); }
+.summary__eyebrow { color: var(--color-accent); letter-spacing: .13em; font-weight: 800; font-size: .7rem; }
+.summary h2 { font-size: 1.45rem; line-height: 1.2; margin: .8rem 0 1.4rem; letter-spacing: -.045em; }
+.summary dl { margin: 0; } .summary dl > div { border-top: 1px solid rgba(255,255,255,.13); padding: 1rem 0; }
+.summary dt { color: #96a4b7; font-size: .8rem; font-weight: 700; }
+.summary dd { margin: .36rem 0 0; font-weight: 720; }
+.summary__footer { display: flex; gap: .7rem; align-items: start; color: #b7c4d2; font-size: .78rem; padding-top: 1.2rem; border-top: 1px solid rgba(255,255,255,.13); }
+.summary__bullet { background: var(--color-accent); flex: 0 0 7px; height: 7px; border-radius: 50%; margin-top: .35rem; }
+.tickets { padding-top: 1.5rem; }
+.tickets .body-muted { margin: .9rem 0 0; }
+.ticket-list { display: grid; gap: .85rem; }
+.ticket-item { display: flex; align-items: center; justify-content: space-between; gap: 1.4rem; background: white; padding: 1.3rem 1.5rem; border: 1px solid var(--color-border); border-radius: 1rem; box-shadow: var(--shadow-card); }
+.ticket-item__label { display: flex; gap: 1rem; align-items: start; }
+.ticket-item__icon { background: #f5e8cb; color: #a16d0f; border-radius: .65rem; font-size: 1.25rem; width: 46px; height: 46px; flex: 0 0 46px; display: grid; place-items: center; }
+.ticket-item__label h3 { margin: 0; font-size: 1rem; font-weight: 800; }
+.ticket-item__label p { margin: .3rem 0 .5rem; color: var(--color-muted); font-size: .82rem; }
+.ticket-item__status { font-size: .74rem; font-weight: 800; color: #2f7355; }
+.ticket-item__stock { font-size: .74rem; color: var(--color-muted); }
+.ticket-item__price { text-align: right; white-space: nowrap; display: grid; gap: .18rem; }
+.ticket-item__price span { color: var(--color-muted); font-size: .66rem; font-weight: 750; letter-spacing: .06em; }
+.ticket-item__price strong { color: var(--color-ink); font-size: 1.2rem; letter-spacing: -.035em; }
+@media (max-width: 860px) { .detail-grid { grid-template-columns: 1fr; } .summary { position: static; } }
+@media (max-width: 620px) { .detail-heading { align-items: start; flex-direction: column; } .ticket-item { align-items: start; flex-direction: column; } .ticket-item__price { text-align: left; padding-left: 62px; } }

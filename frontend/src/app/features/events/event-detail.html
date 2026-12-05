@@ -1,0 +1,85 @@
+<section class="shell detail-shell">
+  <a routerLink="/eventos" class="back-link"><span aria-hidden="true">←</span> Volver a todos los eventos</a>
+
+  @if (cargando()) {
+    <div class="status-panel status-panel--loading" aria-busy="true"><h2>Cargando evento…</h2></div>
+  } @else if (error()) {
+    <div class="status-panel" role="alert">
+      <h2>No hemos podido abrir el evento</h2><p>{{ error() }}</p>
+      <a routerLink="/eventos" class="button button--dark">Volver a la agenda</a>
+    </div>
+  } @else if (evento(); as e) {
+    <div class="detail-heading">
+      <div>
+        <span class="section-eyebrow">TICKETFLOW / DETALLE DEL EVENTO</span>
+        <h1>{{ e.titulo }}</h1>
+        <p>{{ e.ubicacion }} · {{ fechaLarga(e.fechaInicio) }}</p>
+      </div>
+      <span class="event-status" [class.event-status--past]="!esFuturo(e.fechaInicio)">
+        {{ esFuturo(e.fechaInicio) ? 'Próximo evento' : 'Evento pasado' }}
+      </span>
+    </div>
+
+    <div class="detail-grid">
+      <div class="detail-content">
+        <div class="cover" [class.cover--without-image]="!e.imagen">
+          @if (e.imagen) { <img [src]="e.imagen" [alt]="'Imagen de ' + e.titulo" /> }
+          @else { <span aria-hidden="true">TF<span>✳</span></span> }
+        </div>
+        <section class="description-section" aria-labelledby="acerca">
+          <span class="section-eyebrow">LA EXPERIENCIA</span>
+          <h2 id="acerca">Acerca del evento</h2>
+          <p>{{ e.descripcion }}</p>
+        </section>
+        <section class="description-section" aria-labelledby="localizacion">
+          <span class="section-eyebrow">DÓNDE ENCONTRARNOS</span>
+          <h2 id="localizacion">Ubicación</h2>
+          <p class="location-name">{{ e.ubicacion }}</p>
+          <p>{{ e.direccion }}</p>
+          <a [href]="mapa()" target="_blank" rel="noopener noreferrer" class="location-link">Ver ubicación en Google Maps <span aria-hidden="true">↗</span></a>
+        </section>
+      </div>
+
+      <aside class="summary" aria-labelledby="summary-title">
+        <span class="summary__eyebrow">TU PRÓXIMO PLAN</span>
+        <h2 id="summary-title">Información del evento</h2>
+        <dl>
+          <div><dt>Fecha y hora</dt><dd>{{ fechaLarga(e.fechaInicio) }}</dd></div>
+          @if (e.fechaFin) { <div><dt>Finalización</dt><dd>{{ fechaLarga(e.fechaFin) }}</dd></div> }
+          <div><dt>Lugar</dt><dd>{{ e.ubicacion }}</dd></div>
+          <div><dt>Organiza</dt><dd>{{ e.organizadorNombre }}</dd></div>
+        </dl>
+        <div class="summary__footer"><span class="summary__bullet"></span> Consulta los tipos de entrada disponibles a continuación.</div>
+      </aside>
+    </div>
+
+    <section class="tickets" aria-labelledby="tickets-title">
+      <div class="section-head">
+        <div>
+          <span class="section-eyebrow">MODALIDADES</span>
+          <h2 class="section-title" id="tickets-title">Entradas y precios</h2>
+          <p class="body-muted">Precios de venta inicial y disponibilidad actual del evento.</p>
+        </div>
+      </div>
+      @if (modalidades().length === 0) {
+        <div class="status-panel"><h2>No hay modalidades disponibles</h2><p>El organizador todavía no ha publicado tipos de entrada activos.</p></div>
+      } @else {
+        <div class="ticket-list">
+          @for (modalidad of modalidades(); track modalidad.tipo.id) {
+            <article class="ticket-item">
+              <div class="ticket-item__label"><div class="ticket-item__icon" aria-hidden="true">✳</div><div>
+                <h3>{{ modalidad.tipo.nombre }}</h3>
+                @if (modalidad.tipo.descripcion) { <p>{{ modalidad.tipo.descripcion }}</p> }
+                <span class="ticket-item__status">{{ estadoVenta(modalidad.tipo, modalidad.disponibilidad) }}</span>
+                @if (modalidad.disponibilidad?.ventaAbierta && (modalidad.disponibilidad?.plazasDisponibles ?? 0) > 0) {
+                  <span class="ticket-item__stock"> · {{ modalidad.disponibilidad?.plazasDisponibles }} plazas</span>
+                }
+              </div></div>
+              <div class="ticket-item__price"><span>PRECIO POR ENTRADA</span><strong>{{ modalidad.tipo.precio === 0 ? 'Gratis' : euros(modalidad.tipo.precio) }}</strong></div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+</section>

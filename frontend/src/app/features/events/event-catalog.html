@@ -1,0 +1,100 @@
+<section class="hero" aria-labelledby="hero-title">
+  <div class="shell hero__inner">
+    <div class="hero__content">
+      <span class="hero__eyebrow"><span class="hero__dot"></span> TU PRÓXIMA EXPERIENCIA EMPIEZA AQUÍ</span>
+      <h1 id="hero-title">Los mejores planes <span>no se cuentan.</span> Se viven.</h1>
+      <p>Descubre conciertos, encuentros y experiencias únicas. Todo lo que necesitas para encontrar tu próximo evento, en un solo lugar.</p>
+      <a class="button" href="#agenda">Explorar la agenda <span aria-hidden="true">↗</span></a>
+      <div class="hero__foot"><span class="hero__foot-line"></span> EVENTOS REALES · ENTRADAS DIGITALES</div>
+    </div>
+    <div class="hero__visual" aria-hidden="true">
+      <div class="hero__halo"></div>
+      <div class="ticket">
+        <div class="ticket__top"><span>TF / 2026</span><span>ACCESS PASS</span></div>
+        <div class="ticket__monogram">T<span>F</span><sup>↗</sup></div>
+        <div class="ticket__cut"></div>
+        <div class="ticket__bottom"><span>DESCUBRE.<br>RESERVA.<br>DISFRUTA.</span><span class="ticket__barcode">||||| |||| |||||</span></div>
+      </div>
+      <div class="hero__orbit hero__orbit--one"></div><div class="hero__orbit hero__orbit--two"></div>
+    </div>
+  </div>
+</section>
+
+<section class="shell agenda" id="agenda" aria-labelledby="agenda-title">
+  <div class="section-head">
+    <div>
+      <span class="section-eyebrow">EXPLORA TICKETFLOW</span>
+      <h2 class="section-title" id="agenda-title">Encuentra tu próximo plan</h2>
+      <p class="agenda__subtitle">Filtra por nombre o ubicación y descubre lo que te espera.</p>
+    </div>
+  </div>
+
+  <form class="filters" (ngSubmit)="buscar()" role="search" aria-label="Buscar eventos">
+    <div class="filters__field">
+      <label for="filtro-titulo">¿Qué te apetece?</label>
+      <input id="filtro-titulo" name="titulo" type="search" placeholder="Conciertos, conferencias, festivales…" [(ngModel)]="titulo" autocomplete="off" />
+    </div>
+    <div class="filters__field">
+      <label for="filtro-lugar">¿Dónde?</label>
+      <input id="filtro-lugar" name="ubicacion" type="search" placeholder="Ciudad o recinto" [(ngModel)]="ubicacion" autocomplete="off" />
+    </div>
+    <button class="button button--dark filters__submit" type="submit" [disabled]="cargando()">Buscar eventos <span aria-hidden="true">↗</span></button>
+  </form>
+
+  <div class="results-header" aria-live="polite">
+    <div>
+      <span class="results-header__kicker">AGENDA DISPONIBLE</span>
+      <h3>Eventos destacados <span class="results-header__count">{{ eventos().length }}</span></h3>
+    </div>
+    @if (titulo || ubicacion) {
+      <button type="button" class="link-button" (click)="limpiar()">Limpiar filtros ×</button>
+    } @else if (!cargando() && !error()) {
+      <span class="results-header__meta">{{ cantidadProximos() }} próximos eventos</span>
+    }
+  </div>
+
+  @if (cargando()) {
+    <div class="cards" aria-label="Cargando eventos" aria-busy="true">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="card-skeleton" aria-hidden="true"><div class="card-skeleton__image"></div><div class="card-skeleton__body"></div></div>
+      }
+    </div>
+  } @else if (error()) {
+    <div class="status-panel" role="alert">
+      <h2>No hemos podido cargar los eventos</h2>
+      <p>{{ error() }}</p>
+      <button class="button button--dark" type="button" (click)="reintentar()">Volver a intentar</button>
+    </div>
+  } @else if (eventos().length === 0) {
+    <div class="status-panel">
+      <h2>No encontramos eventos con esos filtros</h2>
+      <p>Prueba con otro nombre o ciudad, o consulta toda la agenda.</p>
+      <button class="button button--dark" type="button" (click)="limpiar()">Ver todos los eventos</button>
+    </div>
+  } @else {
+    <div class="cards">
+      @for (evento of eventos(); track evento.id) {
+        <a class="event-card" [routerLink]="['/eventos', evento.id]" [attr.aria-label]="evento.titulo + ', ' + evento.ubicacion + '. Ver detalles'">
+          <div class="event-card__art" [class.event-card__art--a]="evento.id % 4 === 0" [class.event-card__art--b]="evento.id % 4 === 1" [class.event-card__art--c]="evento.id % 4 === 2" [class.event-card__art--d]="evento.id % 4 === 3">
+            @if (evento.imagen) { <img [src]="evento.imagen" alt="" loading="lazy" /> }
+            @else { <span class="event-card__art-mark" aria-hidden="true">TF<span>✳</span></span> }
+            <span class="event-card__tag" [class.event-card__tag--past]="!esFuturo(evento.fechaInicio)">
+              {{ esFuturo(evento.fechaInicio) ? 'PRÓXIMO EVENTO' : 'EVENTO PASADO' }}
+            </span>
+          </div>
+          <div class="event-card__body">
+            <div class="event-card__calendar"><strong>{{ dia(evento.fechaInicio) }}</strong><span>{{ mes(evento.fechaInicio) }}</span></div>
+            <div class="event-card__description"><h4>{{ evento.titulo }}</h4><p>{{ evento.ubicacion }}</p></div>
+          </div>
+          <div class="event-card__foot"><span>Ver información</span><span aria-hidden="true">↗</span></div>
+        </a>
+      }
+    </div>
+  }
+</section>
+
+<section class="shell banner">
+  <div class="banner__icon" aria-hidden="true">✦</div>
+  <div><h2>Las experiencias empiezan antes de llegar.</h2><p>Tu agenda, tus próximos eventos y toda la información, siempre en un mismo lugar.</p></div>
+  <a class="button button--ghost" href="#agenda">Volver a explorar <span aria-hidden="true">↗</span></a>
+</section>
