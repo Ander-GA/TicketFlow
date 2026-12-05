@@ -24,6 +24,10 @@ export class RolesService {
   createValidator(data: ValidatorCreateRequest) { return this.http.post<NewValidator>(this.staff, data); }
   regenerateCode(id: number) { return this.http.post<NewValidator>(`${this.staff}/${id}/regenerar-codigo`, {}); }
   deactivateValidator(id: number) { return this.http.patch<ValidatorAccount>(`${this.staff}/${id}/desactivar`, {}); }
+  suspendValidator(id: number) { return this.http.patch<ValidatorAccount>(`${this.staff}/${id}/suspender`, {}); }
+  reactivateValidator(id: number) { return this.http.patch<ValidatorAccount>(`${this.staff}/${id}/reactivar`, {}); }
+  archiveValidator(id: number) { return this.http.patch<ValidatorAccount>(`${this.staff}/${id}/archivar`, {}); }
+  recoverValidator(id: number) { return this.http.post<NewValidator>(`${this.staff}/${id}/recuperar`, {}); }
   activateValidator(codigo: string, passwordNueva: string) {
     return this.http.post<ValidatorAccount>('/api/v1/validadores/activar', {codigo, passwordNueva});
   }

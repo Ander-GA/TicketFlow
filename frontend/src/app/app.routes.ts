@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { Router, type Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { roleGuard } from './core/auth/role.guard';
+import { nonValidatorGuard } from './core/auth/validator-shell.guard';
 
 export const routes: Routes = [
   {
@@ -14,11 +15,11 @@ export const routes: Routes = [
     },
   },
   {
-    path: 'eventos', title: 'Descubre eventos | TicketFlow',
+    path: 'eventos', canActivate: [nonValidatorGuard], title: 'Descubre eventos | TicketFlow',
     loadComponent: () => import('./features/events/event-catalog').then(m => m.EventCatalog),
   },
   {
-    path: 'eventos/:id', title: 'Detalle del evento | TicketFlow',
+    path: 'eventos/:id', canActivate: [nonValidatorGuard], title: 'Detalle del evento | TicketFlow',
     loadComponent: () => import('./features/events/event-detail').then(m => m.EventDetail),
   },
   {
@@ -26,7 +27,7 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login').then(m => m.Login),
   },
   {
-    path: 'registro', title: 'Crear cuenta | TicketFlow',
+    path: 'registro', canActivate: [nonValidatorGuard], title: 'Crear cuenta | TicketFlow',
     loadComponent: () => import('./features/auth/register').then(m => m.Register),
   },
   {
@@ -55,6 +56,16 @@ export const routes: Routes = [
   {
     path: 'activar-validador', title: 'Activar cuenta de validador | TicketFlow',
     loadComponent: () => import('./features/auth/validator-activation').then(m => m.ValidatorActivation),
+  },
+  {
+    path: 'organizador/eventos', title: 'Mis eventos | TicketFlow',
+    canActivate: [roleGuard(['ORGANIZADOR'])],
+    loadComponent: () => import('./features/organizer/event-workspace').then(m => m.EventWorkspace),
+  },
+  {
+    path: 'validador/eventos', title: 'Control de acceso | TicketFlow',
+    canActivate: [roleGuard(['VALIDADOR'])],
+    loadComponent: () => import('./features/validator/assigned-events').then(m => m.AssignedEvents),
   },
   {path: '**', redirectTo: 'eventos'},
 ];

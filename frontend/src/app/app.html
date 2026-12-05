@@ -1,17 +1,21 @@
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
 <header class="site-header">
   <div class="shell site-header__inner">
-    <a class="brand" routerLink="/eventos" aria-label="TicketFlow, ir a eventos">
+    <a class="brand" [routerLink]="session.jwtRole() === 'VALIDADOR' ? '/validador/eventos' : '/eventos'" aria-label="TicketFlow, inicio">
       <span class="brand__symbol" aria-hidden="true"><span></span></span>
       <span>Ticket<span class="brand__light">Flow</span></span>
     </a>
     <nav class="site-nav" aria-label="Navegación principal">
-      <a routerLink="/eventos" routerLinkActive="is-active" ariaCurrentWhenActive="page">Explorar eventos</a>
+      @if (session.jwtRole() === 'VALIDADOR') {
+        <a routerLink="/validador/eventos" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mis eventos asignados</a>
+      } @else {
+        <a routerLink="/eventos" routerLinkActive="is-active" ariaCurrentWhenActive="page">Explorar eventos</a>
+      }
       @if (session.authenticated()) {
-        <a routerLink="/mi-cuenta" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mi cuenta</a>
+        @if (session.jwtRole() !== 'VALIDADOR') { <a routerLink="/mi-cuenta" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mi cuenta</a> }
         @if (session.jwtRole() === 'COMPRADOR') { <a routerLink="/ser-organizador" routerLinkActive="is-active" ariaCurrentWhenActive="page">Ser organizador</a> }
         @if (session.jwtRole() === 'ADMIN') { <a routerLink="/admin/solicitudes" routerLinkActive="is-active" ariaCurrentWhenActive="page">Solicitudes</a> }
-        @if (session.jwtRole() === 'ORGANIZADOR') { <a routerLink="/organizador/validadores" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mi equipo</a> }
+        @if (session.jwtRole() === 'ORGANIZADOR') { <a routerLink="/organizador/eventos" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mis eventos</a> <a routerLink="/organizador/validadores" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mi equipo</a> }
       }
     </nav>
     <div class="account-nav">
@@ -26,6 +30,7 @@
   </div>
 </header>
 <main id="contenido"><router-outlet /></main>
+@if (session.jwtRole() !== 'VALIDADOR') {
 <footer class="site-footer">
   <div class="shell site-footer__inner">
     <div>
@@ -36,3 +41,4 @@
     <div class="site-footer__aside"><span>Plataforma de eventos</span><small>© {{ year }} TicketFlow</small></div>
   </div>
 </footer>
+}

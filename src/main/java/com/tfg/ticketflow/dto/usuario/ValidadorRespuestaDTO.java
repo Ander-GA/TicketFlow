@@ -12,6 +12,7 @@ public class ValidadorRespuestaDTO {
     private final String email;
     private final String telefono;
     private final Boolean activo;
+    private final Usuario.EstadoValidador estado;
     private final Boolean emailVerificado;
     private final LocalDateTime fechaRegistro;
     private final Long organizadorId;
@@ -23,6 +24,7 @@ public class ValidadorRespuestaDTO {
         this.email = validador.getEmail();
         this.telefono = validador.getTelefono();
         this.activo = validador.getActivo();
+        this.estado = validador.getEstadoValidador();
         this.emailVerificado = validador.getEmailVerificado();
         this.fechaRegistro = validador.getFechaRegistro();
         this.organizadorId = validador.getOrganizadorResponsable().getId();
@@ -33,6 +35,7 @@ public class ValidadorRespuestaDTO {
     public String getApellidos() { return apellidos; }
     public String getEmail() { return email; }
     public String getTelefono() { return telefono; }
+    public Usuario.EstadoValidador getEstado() { return estado; }
     public Boolean getActivo() { return activo; }
     public Boolean getEmailVerificado() { return emailVerificado; }
     public LocalDateTime getFechaRegistro() { return fechaRegistro; }

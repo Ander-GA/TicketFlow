@@ -37,11 +37,14 @@ export class Login {
     this.api.login(this.form.getRawValue().email, this.form.getRawValue().password)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: response => {
           this.loading.set(false);
+          if (response.usuario.rol === 'VALIDADOR') {
+            void this.router.navigateByUrl('/validador/eventos'); return;
+          }
           const destination = this.route.snapshot.queryParamMap.get('returnUrl');
           // Evita redirecciones externas suministradas desde parámetros manipulados.
-          const safe = destination?.startsWith('/') && !destination.startsWith('//') ? destination : '/mi-cuenta';
+          const safe = destination?.startsWith('/') && !destination.startsWith('//') ? destination : (response.usuario.rol === 'ORGANIZADOR' ? '/organizador/eventos' : '/mi-cuenta');
           void this.router.navigateByUrl(safe);
         },
         error: err => { this.error.set(apiErrorMessage(err)); this.loading.set(false); },

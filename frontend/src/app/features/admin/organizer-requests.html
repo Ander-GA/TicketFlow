@@ -27,7 +27,7 @@
         <h3>Historial de esta persona</h3>
         @if (historyLoading()) { <p class="body-muted">Consultando historial…</p> }
         @else if (historyError()) { <p class="roles-error" role="alert">{{ historyError() }}</p> }
-        @else { <ul class="dialog-history">@for (previous of history(); track previous.id) { <li><span class="role-tag" [class.role-tag--ok]="previous.estado === 'APROBADA'" [class.role-tag--bad]="previous.estado === 'RECHAZADA'">{{ previous.estado }}</span><small>{{ previous.fechaSolicitud | date:'dd/MM/yyyy' }}</small>@if (previous.observacionResolucion) {<p>{{ previous.observacionResolucion }}</p>}</li> }</ul> }
+        @else { <ul class="dialog-history">@for (previous of history(); track previous.id) { <li><span class="role-tag" [class.role-tag--ok]="previous.estado === 'APROBADA'" [class.role-tag--bad]="previous.estado === 'RECHAZADA'">{{ previous.estado }}</span><small>{{ previous.fechaSolicitud | date:'dd/MM/yyyy' }}</small><p><strong>Motivo de solicitud:</strong> {{ previous.motivo }}</p>@if (previous.observacionResolucion) {<p><strong>Motivo del rechazo:</strong> {{ previous.observacionResolucion }}</p>}</li> }</ul> }
         <div class="dialog-actions">
           <button type="button" class="button button--dark" (click)="choose('aprobar')" [disabled]="busy()">Aprobar</button>
           <button type="button" class="button button--ghost" (click)="choose('rechazar')" [disabled]="busy()">Rechazar</button>

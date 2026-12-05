@@ -81,12 +81,21 @@ public class SecurityConfig {
                 .requestMatchers(
                         HttpMethod.POST,
                         "/api/v1/organizador/validadores",
-                        "/api/v1/organizador/validadores/*/regenerar-codigo"
+                        "/api/v1/organizador/validadores/*/regenerar-codigo",
+                        "/api/v1/organizador/validadores/*/recuperar"
                 ).hasRole("ORGANIZADOR")
                 .requestMatchers(
                         HttpMethod.PATCH,
-                        "/api/v1/organizador/validadores/*/desactivar"
+                        "/api/v1/organizador/validadores/*/desactivar",
+                        "/api/v1/organizador/validadores/*/suspender",
+                        "/api/v1/organizador/validadores/*/reactivar",
+                        "/api/v1/organizador/validadores/*/archivar"
                 ).hasRole("ORGANIZADOR")
+
+                .requestMatchers(HttpMethod.GET, "/api/v1/validador/eventos").hasRole("VALIDADOR")
+                .requestMatchers(HttpMethod.GET, "/api/v1/eventos/*/validadores").hasRole("ORGANIZADOR")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/eventos/*/validadores/*").hasRole("ORGANIZADOR")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/eventos/*/validadores/*").hasRole("ORGANIZADOR")
 
                 // Gestión privada de eventos
                 .requestMatchers(

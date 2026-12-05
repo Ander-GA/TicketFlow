@@ -75,6 +75,31 @@ public class Usuario {
     @Column(name = "codigo_activacion_expiracion")
     private Instant codigoActivacionExpiracion;
 
+    // Nullable para compatibilidad con cuentas anteriores a la fase 4.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado_validador", length = 24)
+    private EstadoValidador estadoValidador;
+
+    @Column(name = "version_sesion")
+    private Long versionSesion;
+
+    public enum EstadoValidador { PENDIENTE, ACTIVO, SUSPENDIDO, ARCHIVADO }
+
+    public EstadoValidador getEstadoValidador() {
+        if (rol != Rol.VALIDADOR) return null;
+        if (estadoValidador != null) return estadoValidador;
+        if (Boolean.TRUE.equals(activo)) return EstadoValidador.ACTIVO;
+        if (codigoActivacionHash != null) return EstadoValidador.PENDIENTE;
+        // No sabemos si una cuenta antigua desactivada llegó a establecer contraseña.
+        return EstadoValidador.ARCHIVADO;
+    }
+    public void setEstadoValidador(EstadoValidador estado) {
+        this.estadoValidador = estado;
+        this.activo = estado == EstadoValidador.ACTIVO;
+    }
+    public long getVersionSesion() { return versionSesion == null ? 0L : versionSesion; }
+    public void invalidarSesiones() { this.versionSesion = getVersionSesion() + 1; }
+
     public enum Rol {
         ADMIN,
         ORGANIZADOR,

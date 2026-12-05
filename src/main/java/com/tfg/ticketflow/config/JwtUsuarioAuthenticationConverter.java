@@ -46,6 +46,12 @@ public class JwtUsuarioAuthenticationConverter implements Converter<Jwt, Abstrac
                         "La cuenta está desactivada.");
                 }
 
+                Object version = jwt.getClaims().get("vs");
+                long versionToken = version instanceof Number n ? n.longValue() : 0L;
+                if (versionToken != usuario.getVersionSesion()) {
+                    throw new InvalidBearerTokenException("La sesión ha sido revocada.");
+                }
+
                 // Comparar el rol original del JWT con el rol actual
                 String rolToken = jwt.getClaimAsString("rol");
 

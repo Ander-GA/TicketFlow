@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.tfg.ticketflow.dto.usuario.ValidadorCreacionRespuestaDTO;
 import com.tfg.ticketflow.dto.usuario.ValidadorRespuestaDTO;
 import com.tfg.ticketflow.entity.Usuario;
+import com.tfg.ticketflow.entity.Usuario.EstadoValidador;
 import com.tfg.ticketflow.exception.ConflictoNegocioException;
 import com.tfg.ticketflow.exception.RecursoNoEncontradoException;
 import com.tfg.ticketflow.repository.UsuarioRepository;
@@ -63,7 +64,7 @@ public class ValidadorService {
                 Usuario.Rol.VALIDADOR, telefonoNormalizado);
         validador.setOrganizadorResponsable(organizador);
         validador.setEmailVerificado(false); // El código NO demuestra la titularidad del email.
-        validador.setActivo(false);
+        validador.setEstadoValidador(EstadoValidador.PENDIENTE);
 
         String codigoActivacion = generarYGuardarCodigo(validador);
         try {
@@ -92,7 +93,7 @@ public class ValidadorService {
         Usuario organizador = obtenerOrganizadorBloqueado(emailOrganizador);
         Usuario validador = bloquearValidadorPropio(validadorId, organizador.getId());
 
-        if (Boolean.TRUE.equals(validador.getActivo())
+        if (validador.getEstadoValidador() != EstadoValidador.PENDIENTE
                 || validador.getCodigoActivacionHash() == null) {
             throw new ConflictoNegocioException(
                     "Esta cuenta no está pendiente de activación.");
@@ -119,7 +120,7 @@ public class ValidadorService {
 
         if (validador.getRol() != Usuario.Rol.VALIDADOR
                 || validador.getOrganizadorResponsable() == null
-                || Boolean.TRUE.equals(validador.getActivo())
+                || validador.getEstadoValidador() != EstadoValidador.PENDIENTE
                 || validador.getCodigoActivacionExpiracion() == null
                 || !clock.instant().isBefore(validador.getCodigoActivacionExpiracion())) {
             throw codigoInvalido();
@@ -132,7 +133,7 @@ public class ValidadorService {
         }
 
         validador.setPasswordHash(passwordEncoder.encode(passwordNueva));
-        validador.setActivo(true);
+        validador.setEstadoValidador(EstadoValidador.ACTIVO);
         // Consumir el código en la misma transacción que activa la cuenta.
         validador.setCodigoActivacionHash(null);
         validador.setCodigoActivacionExpiracion(null);
@@ -146,10 +147,55 @@ public class ValidadorService {
 
         Usuario organizador = obtenerOrganizadorBloqueado(emailOrganizador);
         Usuario validador = bloquearValidadorPropio(validadorId, organizador.getId());
-        validador.setActivo(false);
+        if (validador.getEstadoValidador() != EstadoValidador.ARCHIVADO) {
+            validador.invalidarSesiones();
+        }
+        validador.setEstadoValidador(EstadoValidador.ARCHIVADO);
         validador.setCodigoActivacionHash(null);
         validador.setCodigoActivacionExpiracion(null);
         return new ValidadorRespuestaDTO(validador);
+    }
+
+    @Transactional
+    public ValidadorRespuestaDTO suspenderValidador(Long id, String email) {
+        Usuario organizador = obtenerOrganizadorBloqueado(email);
+        Usuario validador = bloquearValidadorPropio(id, organizador.getId());
+        if (validador.getEstadoValidador() == EstadoValidador.SUSPENDIDO) {
+            return new ValidadorRespuestaDTO(validador);
+        }
+        if (validador.getEstadoValidador() != EstadoValidador.ACTIVO) {
+            throw new ConflictoNegocioException("Solo se puede suspender una cuenta activa.");
+        }
+        validador.invalidarSesiones();
+        validador.setEstadoValidador(EstadoValidador.SUSPENDIDO);
+        return new ValidadorRespuestaDTO(validador);
+    }
+
+    @Transactional
+    public ValidadorRespuestaDTO reactivarValidador(Long id, String email) {
+        Usuario organizador = obtenerOrganizadorBloqueado(email);
+        Usuario validador = bloquearValidadorPropio(id, organizador.getId());
+        if (validador.getEstadoValidador() == EstadoValidador.ACTIVO) {
+            return new ValidadorRespuestaDTO(validador);
+        }
+        if (validador.getEstadoValidador() != EstadoValidador.SUSPENDIDO) {
+            throw new ConflictoNegocioException("Solo se puede reactivar una cuenta suspendida.");
+        }
+        validador.setEstadoValidador(EstadoValidador.ACTIVO);
+        return new ValidadorRespuestaDTO(validador);
+    }
+
+    // Recuperar una cuenta archivada exige una nueva credencial de un solo uso.
+    @Transactional
+    public ValidadorCreacionRespuestaDTO recuperarValidador(Long id, String email) {
+        Usuario organizador = obtenerOrganizadorBloqueado(email);
+        Usuario validador = bloquearValidadorPropio(id, organizador.getId());
+        if (validador.getEstadoValidador() != EstadoValidador.ARCHIVADO) {
+            throw new ConflictoNegocioException("Solo se puede recuperar una cuenta archivada.");
+        }
+        validador.invalidarSesiones(); // También cubre cuentas archivadas antes de incorporar la versión.
+        validador.setEstadoValidador(EstadoValidador.PENDIENTE);
+        return new ValidadorCreacionRespuestaDTO(validador, generarYGuardarCodigo(validador));
     }
 
     private Usuario bloquearValidadorPropio(Long validadorId, Long organizadorId) {

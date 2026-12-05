@@ -1,0 +1,33 @@
+<section class="validator-shell">
+  <header>
+    <span class="eyebrow">CONTROL DE ACCESO</span>
+    <h1>{{ selected() ? 'Puesto de control' : 'Mis eventos' }}</h1>
+    <p>{{ selected()?.titulo || 'Selecciona uno de los eventos que tienes asignados.' }}</p>
+  </header>
+  @if (error()) {<p class="error" role="alert">{{ error() }}</p>}
+  <button class="button button--ghost refresh" type="button" (click)="load()" [disabled]="loading()">Actualizar eventos</button>
+  @if (loading()) {<p role="status" class="panel">Cargando asignaciones…</p>}
+  @else if (selected(); as e) {
+    <button class="back" type="button" (click)="selected.set(null)">← Volver a mis eventos</button>
+    <article class="panel control">
+      <span class="control-icon" aria-hidden="true">▦</span>
+      <h2>{{ e.titulo }}</h2>
+      <p>{{ e.ubicacion }} · {{ e.fechaInicio | date:'dd/MM/yyyy HH:mm' }}</p>
+      <span class="badge">Acceso asignado</span>
+      <p class="hint">El puesto de control está preparado. El escaneo y la validación real de entradas se incorporarán en la fase de validación QR.</p>
+      <button class="button button--dark" type="button" disabled>Validar entradas · Próximamente</button>
+    </article>
+  } @else if (!ordered().length) {<div class="panel"><h2>No tienes eventos asignados</h2><p>Cuando tu organizador te asigne un evento publicado, aparecerá aquí.</p></div>}
+  @else {
+    <div class="event-cards">
+      @for (event of ordered(); track event.id) {
+        <article class="panel event">
+          @if (event.imagen) {<img [src]="event.imagen" alt="">} @else {<div class="placeholder">TF</div>}
+          <div><span class="badge">Asignado</span><h2>{{ event.titulo }}</h2><p>{{ event.ubicacion }}</p><p>{{ event.fechaInicio | date:'dd/MM/yyyy · HH:mm' }}</p></div>
+          <button class="button button--dark" type="button" (click)="selected.set(event)">Abrir control ↗</button>
+        </article>
+      }
+    </div>
+  }
+  <a class="back account" routerLink="/mi-cuenta">Mi cuenta y contraseña</a>
+</section>

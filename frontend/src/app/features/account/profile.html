@@ -3,7 +3,8 @@
     <div><span class="section-eyebrow">ÁREA PERSONAL / TICKETFLOW</span>
       <h1>Tu cuenta.</h1><p>Gestiona tus datos y mantén tu cuenta protegida.</p>
     </div>
-    <a class="button button--ghost" routerLink="/eventos">Explorar eventos ↗</a>
+    @if (session.jwtRole() === 'VALIDADOR') {<a class="button button--ghost" routerLink="/validador/eventos">Mis eventos ↗</a>}
+    @else {<a class="button button--ghost" routerLink="/eventos">Explorar eventos ↗</a>}
   </div>
   @if (session.usuario(); as user) {
     <div class="identity-card">
@@ -20,6 +21,7 @@
     <div class="account-shortcuts">
       @if (session.jwtRole() === 'COMPRADOR') {<a routerLink="/ser-organizador">Solicitar ser organizador <span aria-hidden="true">↗</span></a>}
       @if (session.jwtRole() === 'ORGANIZADOR') {
+        <a routerLink="/organizador/eventos">Gestionar mis eventos <span aria-hidden="true">↗</span></a>
         <a routerLink="/organizador/validadores">Gestionar mi equipo <span aria-hidden="true">↗</span></a>
         <a routerLink="/ser-organizador">Consultar mis solicitudes <span aria-hidden="true">↗</span></a>
       }

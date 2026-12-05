@@ -28,6 +28,7 @@ public class JwtService {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(usuario.getEmail())
                 .claim("rol", usuario.getRol().name())
+                .claim("vs", usuario.getVersionSesion())
                 .issuedAt(ahora)
                 .expiresAt(ahora.plus(30, ChronoUnit.MINUTES)) //provisionalmente 30 minutos, luego se puede cambiar
                 .build();

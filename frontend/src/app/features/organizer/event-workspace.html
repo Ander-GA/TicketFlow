@@ -1,0 +1,177 @@
+<section class="workspace shell">
+  @if (mode() === 'list') {
+    <header class="workspace-hero">
+      <div><span class="eyebrow">ESPACIO DEL ORGANIZADOR</span><h1>Mis eventos</h1><p>Organiza, publica y prepara el acceso a tus experiencias.</p></div>
+      <button type="button" class="button" (click)="create()">＋ Crear evento</button>
+    </header>
+    <div class="metrics" aria-label="Resumen de eventos">
+      <article><span>Total de eventos</span><strong>{{ counts().all }}</strong><small>Tu catálogo</small></article>
+      <article><span>Publicados</span><strong class="green">{{ counts().live }}</strong><small>Visibles al público</small></article>
+      <article><span>Borradores</span><strong>{{ counts().drafts }}</strong><small>Por preparar</small></article>
+      <article class="secondary-metric"><span>Cerrados</span><strong>{{ counts().closed }}</strong><small>Finalizados o cancelados</small></article>
+    </div>
+    <section class="surface listing">
+      <div class="section-top"><div><h2>Todos tus eventos</h2><p>{{ filtered().length }} resultados de {{ events().length }}</p></div><a routerLink="/organizador/validadores" class="button button--ghost">Mi equipo ↗</a></div>
+      <div class="filters">
+        <label><span>Buscar evento</span><input type="search" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Nombre o ubicación"></label>
+        <label><span>Estado</span><select [ngModel]="filter()" (ngModelChange)="filter.set($event)">@for (s of states; track s) {<option [value]="s">{{ s === 'TODOS' ? 'Todos los estados' : s }}</option>}</select></label>
+        <button class="button button--ghost" type="button" [disabled]="loading()" (click)="load()">Actualizar</button>
+      </div>
+      @if (error()) {<div class="notice error" role="alert">{{ error() }}</div>}
+      @if (loading()) {<p role="status" class="empty">Cargando tus eventos…</p>}
+      @else if (!filtered().length) {<div class="empty"><h3>{{ events().length ? 'No hay resultados' : 'Empieza por tu primer evento' }}</h3><p>{{ events().length ? 'Cambia los filtros.' : 'Crea un borrador y configúralo antes de publicar.' }}</p></div>}
+      @else {
+        <div class="event-table" role="list" aria-label="Eventos">
+          <div class="event-row table-head" aria-hidden="true"><span>Evento</span><span>Fecha</span><span>Estado</span><span>Aforo</span><span></span></div>
+          @for (e of filtered(); track e.id) {
+            <article class="event-row" role="listitem">
+              <div class="event-identity">
+                @if (e.imagen) {<img [src]="e.imagen" alt="" loading="lazy">}
+                @else {<div class="event-placeholder"><span>TF</span></div>}
+                <div><strong>{{ e.titulo }}</strong><small>{{ e.ubicacion }}</small></div>
+              </div>
+              <div class="event-date">{{ e.fechaInicio | date:'dd/MM/yyyy' }}<small>{{ e.fechaInicio | date:'HH:mm' }} h</small></div>
+              <div><span class="status" [attr.data-status]="e.estado">{{ e.estado }}</span></div>
+              <div class="event-cap"><strong>{{ e.aforoMaximo != null ? (e.aforoMaximo | number) : 'Sin definir' }}</strong><small>plazas</small></div>
+              <button class="button button--dark manage" type="button" (click)="open(e)">Gestionar <span aria-hidden="true">↗</span></button>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  } @else {
+    <button type="button" class="back-link" [disabled]="busy()" (click)="back()">← Mis eventos</button>
+    <header class="editor-hero">
+      <div><span class="eyebrow">{{ mode() === 'create' ? 'NUEVO EVENTO' : 'GESTIÓN DEL EVENTO' }}</span><h1>{{ selected()?.titulo || 'Crea tu evento' }}</h1><p>{{ selected()?.ubicacion || 'Completa los datos básicos y guarda un borrador.' }}</p></div>
+      @if (selected(); as event) {<span class="status" [attr.data-status]="event.estado">{{ event.estado }}</span>}
+    </header>
+    @if (error()) {<div class="notice error" role="alert">{{ error() }} <button type="button" (click)="error.set('')" aria-label="Cerrar error">×</button></div>}
+    @if (success()) {<div class="notice success" role="status">{{ success() }} <button type="button" (click)="success.set('')" aria-label="Cerrar mensaje">×</button></div>}
+    <div class="editor-grid">
+      <aside class="surface edit-nav">
+        <span class="eyebrow">CONFIGURACIÓN</span>
+        <nav aria-label="Secciones del evento">
+          <button type="button" [class.active]="tab() === 'details'" [disabled]="busy()" (click)="tab.set('details')"><span>01</span> Datos e imagen</button>
+          <button type="button" [class.active]="tab() === 'tickets'" [disabled]="!selected() || busy()" (click)="tab.set('tickets')"><span>02</span> Entradas y aforo</button>
+          <button type="button" [class.active]="tab() === 'team'" [disabled]="!selected() || busy()" (click)="tab.set('team')"><span>03</span> Validadores</button>
+          <button type="button" [class.active]="tab() === 'preview'" [disabled]="!selected() || busy()" (click)="tab.set('preview')"><span>04</span> Vista previa</button>
+        </nav>
+        @if (selected(); as e) {
+          <div class="publish-box">
+            <strong>Estado del evento</strong>
+            @if (e.estado === 'BORRADOR') {
+              <p>{{ publishReady() ? 'Configuración básica lista para publicar.' : 'Completa un aforo válido, una fecha futura y al menos un tipo activo.' }}</p>
+              <button type="button" class="button" [disabled]="busy() || !publishReady()" (click)="transition('publicar')">Publicar evento</button>
+            }
+            @if (e.estado === 'PUBLICADO') {
+              <a class="button button--ghost" [routerLink]="['/eventos', e.id]">Ver evento público ↗</a>
+              <button type="button" class="button button--ghost" [disabled]="busy()" (click)="transition('retirar')">Retirar a borrador</button>
+              <button type="button" class="button button--ghost" [disabled]="busy()" (click)="transition('finalizar')">Finalizar evento</button>
+            }
+            @if (editable()) {<button type="button" class="danger-link" [disabled]="busy()" (click)="transition('cancelar')">Cancelar evento</button>}
+          </div>
+        }
+      </aside>
+      <div class="editor-content">
+        @if (tab() === 'details') {
+          <article class="surface edit-panel">
+            <div class="section-top"><div><h2>Datos del evento</h2><p>Los asistentes verán esta información en el catálogo.</p></div></div>
+            <form #eventForm="ngForm" (ngSubmit)="save(eventForm)" novalidate>
+              <fieldset [disabled]="busy() || !editable()">
+                <div class="form-grid">
+                  <label class="full">Título<input name="titulo" [(ngModel)]="draft.titulo" required maxlength="150" placeholder="Ej. Festival de música"></label>
+                  <label class="full">Descripción<textarea name="descripcion" [(ngModel)]="draft.descripcion" required rows="5" placeholder="Cuenta a los asistentes qué encontrarán."></textarea></label>
+                  <label>Fecha y hora de inicio<input type="datetime-local" name="fechaInicio" [(ngModel)]="draft.fechaInicio" required></label>
+                  <label>Fecha y hora de fin (opcional)<input type="datetime-local" name="fechaFin" [(ngModel)]="draft.fechaFin"></label>
+                  <label>Ubicación<input name="ubicacion" [(ngModel)]="draft.ubicacion" required maxlength="255" placeholder="Bilbao"></label>
+                  <label>Dirección<input name="direccion" [(ngModel)]="draft.direccion" required maxlength="255"></label>
+                  <label>Aforo máximo<input type="number" name="aforoMaximo" [(ngModel)]="draft.aforoMaximo" required min="1" max="2147483647" step="1"></label>
+                  <label>Inicio general de venta (opcional)<input type="datetime-local" name="fechaInicioVentaGeneral" [(ngModel)]="draft.fechaInicioVentaGeneral" [disabled]="selected()?.estado === 'PUBLICADO'"></label>
+                </div>
+                <div class="subsection"><h3>Política de reventa</h3><p>Configura los límites. El mercado de reventa se desarrollará en una fase posterior.</p></div>
+                <div class="form-grid">
+                  <label>Precio permitido<select name="politicaPrecioReventa" [(ngModel)]="draft.politicaPrecioReventa"><option value="PRECIO_ORIGINAL">Precio original</option><option value="PORCENTAJE_MAXIMO">Porcentaje máximo</option><option value="SIN_LIMITE">Sin límite</option></select></label>
+                  @if (draft.politicaPrecioReventa === 'PORCENTAJE_MAXIMO') {<label>Porcentaje máximo<input type="number" name="porcentajeMaximoReventa" [(ngModel)]="draft.porcentajeMaximoReventa" required min="0" step="0.01"></label>}
+                  <label>Fecha límite de reventa (opcional)<input type="datetime-local" name="fechaLimiteReventa" [(ngModel)]="draft.fechaLimiteReventa"></label>
+                </div>
+              </fieldset>
+              @if (editable()) {<div class="form-actions"><button type="submit" class="button" [disabled]="busy()">{{ busy() ? 'Guardando…' : (mode() === 'create' ? 'Crear borrador y continuar' : 'Guardar cambios') }}</button></div>}
+            </form>
+          </article>
+          @if (selected(); as e) {
+            <article class="surface edit-panel image-panel">
+              <div><h2>Imagen de portada</h2><p>JPG o PNG, máximo 5 MB. Se mostrará en la tarjeta y el detalle del evento.</p></div>
+              @if (e.imagen) {<img class="cover" [src]="e.imagen" alt="Portada del evento">}
+              @else {<div class="cover cover-empty">Sin imagen de portada</div>}
+              @if (editable()) {<label class="file-label">Seleccionar imagen<input type="file" accept="image/jpeg,image/png" (change)="chooseFile($event)" [disabled]="busy()"></label><button class="button button--dark" type="button" [disabled]="busy() || !file" (click)="upload()">Guardar imagen</button>}
+            </article>
+          }
+        }
+        @if ((tab() === 'tickets' || tab() === 'preview') && !detailError() && !detailsLoading()) {
+          <article class="surface edit-panel capacity">
+            <div class="section-top"><div><h2>Aforo configurado</h2><p>Incluye tipos activos e inactivos; no equivale a entradas vendidas.</p></div><strong class="big-number">{{ allocated() }} / {{ capacity() }}</strong></div>
+            <div class="progress-track" role="progressbar" [attr.aria-valuenow]="capacityPercent()" aria-valuemin="0" aria-valuemax="100" aria-label="Aforo asignado"><div [style.width.%]="capacityPercent()"></div></div>
+            <small>{{ capacity() - allocated() }} plazas sin asignar</small>
+          </article>
+        }
+        @if (detailsLoading() && tab() !== 'details') {<p role="status" class="surface empty">Cargando datos del evento…</p>}
+        @else if (detailError() && tab() !== 'details') {<div class="surface empty"><p>No se pudo recuperar la configuración del evento.</p><button type="button" class="button button--ghost" (click)="loadDetail(selected()!.id)">Reintentar</button></div>}
+        @else if (tab() === 'tickets') {
+          <article class="surface edit-panel">
+            <div class="section-top"><div><h2>Tipos de entrada</h2><p>Configura modalidades, precios, plazas y fechas de venta.</p></div>@if (editable()) {<button class="button" type="button" (click)="editTicket()" [disabled]="busy()">＋ Añadir tipo</button>}</div>
+            @if (ticketFormOpen()) {
+              <form #typeForm="ngForm" (ngSubmit)="saveTicket(typeForm)" class="ticket-form" novalidate>
+                <h3>{{ ticketEditing() ? 'Editar tipo' : 'Nuevo tipo de entrada' }}</h3>
+                @if (ticketEditing()?.condicionesBloqueadas) {<p class="notice">El precio y la fecha de venta ya están bloqueados por reservas o compras.</p>}
+                <fieldset [disabled]="busy()"><div class="form-grid">
+                  <label>Nombre<input name="nombre" [(ngModel)]="ticketDraft.nombre" required maxlength="100"></label>
+                  <label>Descripción<input name="descripcion" [(ngModel)]="ticketDraft.descripcion" maxlength="2000"></label>
+                  <label>Precio (€)<input type="number" name="precio" [(ngModel)]="ticketDraft.precio" min="0" max="99999999.99" step="0.01" required [disabled]="!!ticketEditing()?.condicionesBloqueadas"></label>
+                  <label>Plazas<input type="number" name="cantidadTotal" [(ngModel)]="ticketDraft.cantidadTotal" min="1" step="1" required></label>
+                  <label class="full">Inicio de venta propio (opcional)<input type="datetime-local" name="fechaInicioVenta" [(ngModel)]="ticketDraft.fechaInicioVenta" [disabled]="!!ticketEditing()?.condicionesBloqueadas"></label>
+                </div></fieldset>
+                <div class="form-actions"><button type="submit" class="button" [disabled]="busy()">Guardar tipo</button><button type="button" class="button button--ghost" [disabled]="busy()" (click)="ticketFormOpen.set(false)">Cerrar</button></div>
+              </form>
+            }
+            @if (!types().length) {<p class="empty">Todavía no hay tipos de entrada.</p>}
+            @for (t of types(); track t.id) {
+              <div class="ticket-row">
+                <div><strong>{{ t.nombre }}</strong><small>{{ t.descripcion || 'Sin descripción' }}</small>@if (t.condicionesBloqueadas) {<small>Condiciones comerciales bloqueadas</small>}</div>
+                <div><strong>{{ euros(t.precio) }}</strong><small>{{ t.cantidadTotal }} plazas</small></div>
+                <span class="status" [attr.data-status]="t.activo ? 'PUBLICADO' : 'BORRADOR'">{{ t.activo ? 'Activo' : 'Inactivo' }}</span>
+                @if (editable()) {<div class="row-actions"><button type="button" class="subtle" (click)="editTicket(t)" [disabled]="busy()">Editar</button><button type="button" class="subtle" (click)="toggleTicket(t)" [disabled]="busy()">{{ t.activo ? 'Desactivar' : 'Activar' }}</button>@if (selected()?.estado === 'BORRADOR' && !t.condicionesBloqueadas) {<button class="danger-link" type="button" (click)="deleteTicket(t)" [disabled]="busy()">Eliminar</button>}</div>}
+              </div>
+            }
+          </article>
+        }
+        @if (tab() === 'team' && !detailsLoading() && !detailError()) {
+          <article class="surface edit-panel">
+            <div class="section-top"><div><h2>Equipo de acceso</h2><p>{{ assigned().length }} personas asignadas. Solo las cuentas activas accederán al evento publicado.</p></div><a routerLink="/organizador/validadores" class="button button--ghost">Gestionar equipo ↗</a></div>
+            @for (v of staff(); track v.id) {
+              @if (v.estado !== 'ARCHIVADO' || isAssigned(v.id)) {
+                <div class="team-row"><div class="avatar">{{ v.nombre[0] }}</div><div><strong>{{ v.nombre }} {{ v.apellidos }}</strong><small>{{ v.email }} · {{ v.estado }}</small></div><button type="button" class="button" [class.button--ghost]="isAssigned(v.id)" [disabled]="busy() || !editable()" (click)="changeAssignment(v)">{{ isAssigned(v.id) ? 'Retirar' : 'Asignar' }}</button></div>
+              }
+            } @empty {<p class="empty">Crea validadores en Mi equipo para asignarlos aquí.</p>}
+          </article>
+        }
+        @if (tab() === 'preview' && !detailsLoading() && !detailError()) {
+          @if (selected(); as e) {
+          <article class="surface preview">
+            <div class="preview-banner">@if (e.imagen) {<img [src]="e.imagen" alt="Portada">} @else {<span>TicketFlow · Evento presencial</span>}</div>
+            <div class="preview-body">
+              <span class="eyebrow">VISTA PREVIA · DATOS GUARDADOS</span><h2>{{ e.titulo }}</h2><p>{{ e.fechaInicio | date:'dd/MM/yyyy · HH:mm' }} · {{ e.ubicacion }}</p>
+              <p>{{ e.direccion }}</p><p class="description">{{ e.descripcion }}</p>
+              <h3>Entradas</h3>
+              @for (t of types(); track t.id) { @if (t.activo) {<div class="preview-ticket"><div><strong>{{ t.nombre }}</strong><small>{{ t.descripcion }}</small></div><strong>{{ euros(t.precio) }}</strong></div>} }
+              <p class="body-muted">Previsualización sin compra. Guarda los cambios antes de revisar.</p>
+            </div>
+          </article>
+          }
+        }
+      </div>
+    </div>
+  }
+  @if (confirmation(); as c) {
+    <div class="overlay"><section role="dialog" aria-modal="true" aria-labelledby="confirm-title" class="surface confirm"><h2 id="confirm-title">{{ c.title }}</h2><p>{{ c.detail }}</p><div class="form-actions"><button type="button" class="button button--dark" (click)="confirm()">Confirmar</button><button type="button" class="button button--ghost" (click)="confirmation.set(null)">Volver</button></div></section></div>
+  }
+</section>

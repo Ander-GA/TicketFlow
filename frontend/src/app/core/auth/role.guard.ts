@@ -17,7 +17,9 @@ export function roleGuard(allowed: readonly UserRole[]): CanActivateFn {
     const session = inject(SessionStore);
     const login = router.createUrlTree(['/acceso'], {queryParams: {returnUrl: state.url}});
     if (!session.token()) return login;
-    const denied = router.createUrlTree(['/mi-cuenta'], {queryParams: {permisos: '1'}});
+    const denied = session.jwtRole() === 'VALIDADOR' && !allowed.includes('VALIDADOR')
+      ? router.createUrlTree(['/validador/eventos'])
+      : router.createUrlTree(['/mi-cuenta'], {queryParams: {permisos: '1'}});
 
     return inject(AuthService).refreshProfile().pipe(
       map(profile => {

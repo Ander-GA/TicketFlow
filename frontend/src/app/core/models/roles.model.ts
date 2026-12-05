@@ -15,6 +15,8 @@ export interface OrganizerRequest {
   observacionResolucion: string | null;
 }
 
+export type ValidatorStatus = "PENDIENTE" | "ACTIVO" | "SUSPENDIDO" | "ARCHIVADO";
+
 export interface ValidatorAccount {
   id: number;
   nombre: string;
@@ -22,6 +24,7 @@ export interface ValidatorAccount {
   email: string;
   telefono: string | null;
   activo: boolean;
+  estado: ValidatorStatus;
   emailVerificado: boolean;
   fechaRegistro: string;
   organizadorId: number;

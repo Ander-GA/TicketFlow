@@ -5,17 +5,20 @@
   @if (success()) { <div class="roles-success" role="status">{{ success() }} <button type="button" class="text-action" (click)="success.set(null)">Cerrar</button></div> }
   <div class="roles-layout roles-layout--team">
     <article class="roles-card">
-      <div class="roles-card__heading"><span class="section-eyebrow">PERSONAL</span><h2>Validadores registrados</h2><p>El acceso de cada validador está limitado a tu organización. La asignación a eventos concretos aún no está disponible en el backend.</p></div>
-      <label class="roles-search"><span>Buscar por nombre o correo</span><input type="search" [value]="search()" (input)="search.set($any($event.target).value)" placeholder="Buscar miembro"></label>
+      <div class="roles-card__heading"><span class="section-eyebrow">PERSONAL</span><h2>Validadores registrados</h2><p>El acceso de cada validador está limitado a tu organización. Asigna personas a cada evento desde Mis eventos.</p></div>
+      <div class="dialog-actions"><button class="button" type="button" [class.button--ghost]="archived()" (click)="archived.set(false)">Equipo</button><button class="button" type="button" [class.button--ghost]="!archived()" (click)="archived.set(true)">Archivados</button></div><label class="roles-search"><span>Buscar por nombre o correo</span><input type="search" [value]="search()" (input)="search.set($any($event.target).value)" placeholder="Buscar miembro"></label>
       @if (loading()) { <div class="status-panel status-panel--loading" aria-label="Cargando miembros"></div> }
       @else if (!filtered().length) { <div class="roles-empty"><strong>{{ search() ? 'Sin coincidencias' : 'Todavía no tienes validadores' }}</strong><p>{{ search() ? 'Prueba con otra búsqueda.' : 'Añade tu primer validador con el formulario.' }}</p></div> }
       @else {
         <div class="staff-list">
           @for (member of filtered(); track member.id) {
             <div class="staff-row"><div class="staff-avatar" aria-hidden="true">{{ member.nombre[0].toUpperCase() }}</div><div class="staff-info"><strong>{{ member.nombre }} {{ member.apellidos }}</strong><span>{{ member.email }}</span><small>Alta {{ member.fechaRegistro | date:'dd/MM/yyyy' }}</small></div>
-              <div class="staff-actions"><span class="role-tag" [class.role-tag--ok]="member.activo" [class.role-tag--bad]="!member.activo">{{ member.activo ? 'Activo' : 'No activo' }}</span>
-              @if (!member.activo) { <button type="button" class="text-action" [disabled]="itemBusy() !== null" (click)="regenerate(member)">{{ itemBusy() === member.id ? 'Procesando…' : 'Nuevo código' }}</button> }
-              @if (member.activo) { <button type="button" class="text-action text-action--danger" [disabled]="itemBusy() !== null" (click)="confirmDeactivate.set(member)">Desactivar</button> }
+              <div class="staff-actions"><span class="role-tag" [class.role-tag--ok]="member.activo" [class.role-tag--bad]="!member.activo">{{ labels[member.estado] }}</span>
+              @if (member.estado === "PENDIENTE") { <button type="button" class="text-action" [disabled]="itemBusy() !== null" (click)="regenerate(member)">{{ itemBusy() === member.id ? 'Procesando…' : 'Nuevo código' }}</button> }
+              @if (member.estado === 'ACTIVO') { <button type="button" class="text-action" [disabled]="itemBusy() !== null" (click)="ask(member, 'suspender')">Suspender</button> }
+              @if (member.estado === 'SUSPENDIDO') { <button type="button" class="text-action" [disabled]="itemBusy() !== null" (click)="ask(member, 'reactivar')">Reactivar</button> }
+              @if (member.estado === 'ARCHIVADO') { <button type="button" class="text-action" [disabled]="itemBusy() !== null" (click)="ask(member, 'recuperar')">Recuperar</button> }
+              @else { <button type="button" class="text-action text-action--danger" [disabled]="itemBusy() !== null" (click)="ask(member, 'archivar')">Archivar</button> }
               </div></div>
           }
         </div>
@@ -42,6 +45,11 @@
     </section></div>
   }
   @if (confirmDeactivate(); as member) {
-    <div class="dialog-backdrop"><section class="roles-dialog" role="dialog" aria-modal="true" aria-labelledby="deactivate-title"><h2 id="deactivate-title">¿Desactivar a {{ member.nombre }}?</h2><p>Su cuenta dejará de poder iniciar sesión. No existe aún una función de reactivación en el backend.</p><div class="dialog-actions"><button type="button" class="button button--dark" [disabled]="itemBusy() !== null" (click)="deactivate()">{{ itemBusy() !== null ? 'Desactivando…' : 'Confirmar desactivación' }}</button><button type="button" class="button button--ghost" [disabled]="itemBusy() !== null" (click)="confirmDeactivate.set(null)">Cancelar</button></div></section></div>
+    <div class="dialog-backdrop"><section class="roles-dialog" role="dialog" aria-modal="true" aria-labelledby="deactivate-title"><h2 id="deactivate-title">¿{{ confirmAction() }} a {{ member.nombre }}?</h2><p>@switch (confirmAction()) {
+      @case ('suspender') { Se bloqueará su acceso y se revocarán sus sesiones; puede reactivarse con su contraseña habitual. }
+      @case ('reactivar') { Podrá iniciar sesión de nuevo. Los tokens antiguos seguirán revocados. }
+      @case ('archivar') { Se bloqueará su acceso y la cuenta desaparecerá del equipo habitual. Conservamos su historial. }
+      @case ('recuperar') { Recibirá un código nuevo para establecer contraseña y activar la cuenta. }
+    }</p><div class="dialog-actions"><button type="button" class="button button--dark" [disabled]="itemBusy() !== null" (click)="deactivate()">{{ itemBusy() !== null ? 'Procesando…' : 'Confirmar' }}</button><button type="button" class="button button--ghost" [disabled]="itemBusy() !== null" (click)="confirmDeactivate.set(null)">Cancelar</button></div></section></div>
   }
 </section>

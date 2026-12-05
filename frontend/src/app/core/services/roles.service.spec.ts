@@ -57,4 +57,17 @@ describe('RolesService', () => {
     expect(request.request.body).toEqual({codigo: 'a'.repeat(43), passwordNueva: 'Secreto-123'});
     request.flush({id: 33});
   });
+  it('separa suspensión, reactivación, archivado y recuperación', () => {
+    for (const [action, request] of [
+      ['suspender', api.suspendValidator(7)],
+      ['reactivar', api.reactivateValidator(7)],
+      ['archivar', api.archiveValidator(7)],
+      ['recuperar', api.recoverValidator(7)],
+    ] as const) {
+      request.subscribe();
+      const r = http.expectOne('/api/v1/organizador/validadores/7/' + action);
+      expect(r.request.method).toBe(action === 'recuperar' ? 'POST' : 'PATCH');
+      r.flush({});
+    }
+  });
 });

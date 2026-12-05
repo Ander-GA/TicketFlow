@@ -1,4 +1,6 @@
 /** Respuestas del backend Spring Boot. Mantener sincronizadas con los DTO del API. */
+export type ResalePolicy = "PRECIO_ORIGINAL" | "PORCENTAJE_MAXIMO" | "SIN_LIMITE";
+
 export interface EventItem {
   id: number;
   titulo: string;
@@ -13,6 +15,9 @@ export interface EventItem {
   organizadorId: number;
   organizadorNombre: string;
   fechaInicioVentaGeneral: string | null;
+  politicaPrecioReventa?: ResalePolicy;
+  porcentajeMaximoReventa?: number | null;
+  fechaLimiteReventa?: string | null;
 }
 
 export interface TicketType {
@@ -25,6 +30,7 @@ export interface TicketType {
   activo: boolean;
   fechaInicioVenta: string | null;
   fechaInicioVentaEfectiva: string | null;
+  condicionesBloqueadas?: boolean;
 }
 
 export interface TicketAvailability {

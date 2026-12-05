@@ -26,14 +26,17 @@ export class ValidatorsPage {
   readonly success = signal<string | null>(null);
   readonly fieldErrors = signal<ValidationErrors>({});
   readonly search = signal('');
+  readonly archived = signal(false);
+  readonly labels = {PENDIENTE: 'Pendiente de activación', ACTIVO: 'Activo', SUSPENDIDO: 'Suspendido', ARCHIVADO: 'Archivado'};
   readonly filtered = computed(() => this.validators().filter(x =>
-    [x.nombre, x.apellidos, x.email].join(' ').toLocaleLowerCase().includes(this.search().trim().toLocaleLowerCase())));
+    (this.archived() ? x.estado === "ARCHIVADO" : x.estado !== "ARCHIVADO") && [x.nombre, x.apellidos, x.email].join(' ').toLocaleLowerCase().includes(this.search().trim().toLocaleLowerCase())));
   readonly active = computed(() => this.validators().filter(x => x.activo).length);
   readonly inactive = computed(() => this.validators().filter(x => !x.activo).length);
   /** El secreto solo vive en memoria del componente hasta que el usuario cierre el panel. */
   readonly oneTimeCode = signal<NewValidator | null>(null);
   readonly copied = signal(false);
   readonly confirmDeactivate = signal<ValidatorAccount | null>(null);
+  readonly confirmAction = signal<"suspender" | "reactivar" | "archivar" | "recuperar">("suspender");
   readonly form = this.fb.nonNullable.group({
     nombre: ['', [notBlank, Validators.maxLength(100)]],
     apellidos: ['', [notBlank, Validators.maxLength(150)]],
@@ -79,7 +82,7 @@ export class ValidatorsPage {
   }
 
   regenerate(item: ValidatorAccount): void {
-    if (item.activo || this.itemBusy() !== null) return;
+    if (item.estado !== "PENDIENTE" || this.itemBusy() !== null) return;
     this.error.set(null);
     this.itemBusy.set(item.id);
     this.api.regenerateCode(item.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -92,18 +95,35 @@ export class ValidatorsPage {
     });
   }
 
+  ask(member: ValidatorAccount, action: "suspender" | "reactivar" | "archivar" | "recuperar"): void {
+    this.confirmAction.set(action);
+    this.confirmDeactivate.set(member);
+  }
+
   deactivate(): void {
     const item = this.confirmDeactivate();
     if (!item || this.itemBusy() !== null) return;
     this.error.set(null);
     this.itemBusy.set(item.id);
-    this.api.deactivateValidator(item.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const action = this.confirmAction();
+    const request = action === "suspender" ? this.api.suspendValidator(item.id)
+      : action === "reactivar" ? this.api.reactivateValidator(item.id)
+      : action === "archivar" ? this.api.archiveValidator(item.id)
+      : this.api.recoverValidator(item.id);
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
-        this.validators.update(xs => xs.map(x => x.id === result.id ? result : x));
+        if ("codigoActivacion" in result) {
+          const recoverResult = result as NewValidator;
+          const {codigoActivacion, fechaExpiracionCodigo, ...account} = recoverResult;
+          this.validators.update(xs => xs.map(x => x.id === account.id ? account : x));
+          this.oneTimeCode.set(recoverResult);
+          this.copied.set(false);
+        } else {
+          this.validators.update(xs => xs.map(x => x.id === result.id ? result : x));
+          if (this.oneTimeCode()?.id === result.id) this.oneTimeCode.set(null);
+        }
         this.confirmDeactivate.set(null);
-        // El código en pantalla puede haber sido invalidado.
-        if (this.oneTimeCode()?.id === result.id) this.oneTimeCode.set(null);
-        this.success.set(`Cuenta de ${result.nombre} desactivada.`);
+        this.success.set(`Cuenta de ${result.nombre}: ${this.labels[result.estado]}.`);
         this.itemBusy.set(null);
       },
       error: e => { this.error.set(apiErrorMessage(e)); this.itemBusy.set(null); },

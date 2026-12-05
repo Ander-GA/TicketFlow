@@ -64,4 +64,23 @@ public class ValidadorController {
         return ResponseEntity.ok(
                 validadorService.desactivarValidador(id, autenticacion.getName()));
     }
+    @PatchMapping("/{id}/suspender")
+    public ResponseEntity<ValidadorRespuestaDTO> suspender(@PathVariable Long id, Authentication auth) {
+        return ResponseEntity.ok(validadorService.suspenderValidador(id, auth.getName()));
+    }
+
+    @PatchMapping("/{id}/reactivar")
+    public ResponseEntity<ValidadorRespuestaDTO> reactivar(@PathVariable Long id, Authentication auth) {
+        return ResponseEntity.ok(validadorService.reactivarValidador(id, auth.getName()));
+    }
+
+    @PatchMapping("/{id}/archivar")
+    public ResponseEntity<ValidadorRespuestaDTO> archivar(@PathVariable Long id, Authentication auth) {
+        return ResponseEntity.ok(validadorService.desactivarValidador(id, auth.getName()));
+    }
+
+    @PostMapping("/{id}/recuperar")
+    public ResponseEntity<ValidadorCreacionRespuestaDTO> recuperar(@PathVariable Long id, Authentication auth) {
+        return ResponseEntity.ok(validadorService.recuperarValidador(id, auth.getName()));
+    }
 }
