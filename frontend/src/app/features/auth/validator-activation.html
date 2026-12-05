@@ -1,0 +1,15 @@
+<section class="auth-shell shell">
+  <div class="auth-intro"><span class="section-eyebrow">EQUIPO TICKETFLOW</span><h1>Bienvenido al equipo.</h1><p>Activa tu cuenta de validador con el código que te ha facilitado tu organizador.</p><div class="auth-feature"><span aria-hidden="true">✦</span> El código dura 24 horas y solo se puede utilizar una vez.</div></div>
+  <div class="auth-card"><div class="auth-card__top"><span>ACCESO DE PERSONAL</span><span class="auth-card__dot" aria-hidden="true"></span></div>
+    @if (done()) { <h2>Cuenta activada</h2><p>Ya puedes iniciar sesión con tu correo electrónico y la contraseña que acabas de establecer.</p><a class="button auth-submit" routerLink="/acceso">Ir a iniciar sesión</a> }
+    @else {<h2>Activa tu cuenta</h2><p>Elige tu contraseña. El código de activación no es una contraseña permanente.</p>
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="field"><label for="activate-code">Código de activación</label><input id="activate-code" formControlName="codigo" autocomplete="off" maxlength="43" placeholder="Código de 43 caracteres">@if (form.controls.codigo.touched && form.controls.codigo.invalid) {<small class="field-error">Introduce un código de activación válido de 43 caracteres.</small>}</div>
+        <div class="field"><label for="activate-pass">Nueva contraseña</label><input id="activate-pass" type="password" formControlName="passwordNueva" autocomplete="new-password" maxlength="72" placeholder="8 a 72 caracteres">@if (form.controls.passwordNueva.touched && form.controls.passwordNueva.invalid) {<small class="field-error">La contraseña debe tener entre 8 y 72 caracteres.</small>}</div>
+        <div class="field"><label for="activate-confirm">Repite la contraseña</label><input id="activate-confirm" type="password" formControlName="confirmPassword" autocomplete="new-password" placeholder="Repite la contraseña">@if (form.controls.confirmPassword.touched && form.controls.confirmPassword.invalid) {<small class="field-error">Confirma la contraseña.</small>}@if (form.touched && form.hasError('passwordMismatch')) {<small class="field-error">Las contraseñas no coinciden.</small>}</div>
+        @if (error()) {<div class="form-alert" role="alert">{{ error() }}</div>}
+        <button class="button auth-submit" type="submit" [disabled]="loading()">{{ loading() ? 'Activando…' : 'Activar cuenta' }}</button>
+      </form>}
+    <div class="auth-card__foot">¿Ya tienes una cuenta? <a routerLink="/acceso">Inicia sesión</a></div>
+  </div>
+</section>

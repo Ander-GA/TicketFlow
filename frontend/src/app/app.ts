@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { SessionStore } from './core/auth/session.store';
 
 @Component({
   selector: 'app-root',
@@ -9,5 +10,12 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
+  private readonly router = inject(Router);
+  readonly session = inject(SessionStore);
   readonly year = new Date().getFullYear();
+
+  salir(): void {
+    this.session.clear();
+    void this.router.navigate(['/eventos']);
+  }
 }

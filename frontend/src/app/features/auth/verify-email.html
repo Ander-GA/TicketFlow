@@ -1,0 +1,40 @@
+<section class="auth-shell shell">
+  <div class="auth-intro">
+    <span class="section-eyebrow">SEGURIDAD DE TU CUENTA</span>
+    <h1>Confirma que este correo es tuyo.</h1>
+    <p>Así podremos utilizar tu cuenta de forma segura cuando compartas entradas más adelante.</p>
+    <div class="auth-feature"><span aria-hidden="true">✦</span> Los enlaces caducan en 30 minutos y solo pueden usarse una vez.</div>
+  </div>
+  <div class="auth-card">
+    <div class="auth-card__top"><span>VERIFICACIÓN DE CORREO</span><span class="auth-card__dot" aria-hidden="true"></span></div>
+    @if (verified()) {
+      <h2>Correo verificado</h2>
+      <p>Tu dirección se ha confirmado correctamente. Ya puedes continuar utilizando TicketFlow.</p>
+      <div class="form-success" role="status">Cuenta verificada correctamente.</div>
+      <a routerLink="/mi-cuenta" class="button auth-submit">Ir a mi cuenta ↗</a>
+      <a class="auth-secondary-link" routerLink="/acceso">Iniciar sesión</a>
+    } @else {
+      <h2>Verifica tu correo</h2>
+      <p>Te hemos preparado un enlace de verificación. Si no has recibido el correo, puedes solicitar otro.</p>
+      @if (esRegistroReciente) { <div class="form-info">Cuenta creada. Comprueba el correo; en desarrollo, el enlace aparece en la consola de Spring Boot.</div> }
+      <form [formGroup]="tokenForm" (ngSubmit)="confirm()" novalidate>
+        <div class="field"><label for="codigo">Código de verificación</label>
+          <input id="codigo" formControlName="codigo" autocomplete="off" placeholder="Pega el código de 43 caracteres" />
+          @if (tokenForm.controls.codigo.touched && tokenForm.controls.codigo.invalid) { <small class="field-error">Introduce un código válido de 43 caracteres.</small> }
+        </div>
+        @if (error()) { <div class="form-alert" role="alert">{{ error() }}</div> }
+        <button class="button auth-submit" type="submit" [disabled]="loading()">{{ loading() ? 'Verificando…' : 'Confirmar mi correo' }}</button>
+      </form>
+      <div class="auth-divider"><span>¿Necesitas otro enlace?</span></div>
+      <form [formGroup]="emailForm" (ngSubmit)="resend()" novalidate>
+        <div class="field"><label for="email-verificacion">Correo electrónico</label>
+          <input id="email-verificacion" formControlName="email" type="email" autocomplete="email" placeholder="nombre@ejemplo.com" />
+          @if (emailForm.controls.email.touched && emailForm.controls.email.invalid) { <small class="field-error">Introduce un correo electrónico válido.</small> }
+        </div>
+        @if (resent()) { <div class="form-success" role="status">Si la cuenta existe y aún no está verificada, recibirás otro enlace. Los reenvíos están limitados a uno por minuto.</div> }
+        @if (resendError()) { <div class="form-alert" role="alert">{{ resendError() }}</div> }
+        <button type="submit" class="button button--ghost auth-submit" [disabled]="resendLoading()">{{ resendLoading() ? 'Solicitando…' : 'Solicitar nuevo enlace' }}</button>
+      </form>
+    }
+  </div>
+</section>

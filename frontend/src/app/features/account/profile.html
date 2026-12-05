@@ -1,0 +1,78 @@
+<section class="shell account-shell">
+  <div class="account-heading">
+    <div><span class="section-eyebrow">ÁREA PERSONAL / TICKETFLOW</span>
+      <h1>Tu cuenta.</h1><p>Gestiona tus datos y mantén tu cuenta protegida.</p>
+    </div>
+    <a class="button button--ghost" routerLink="/eventos">Explorar eventos ↗</a>
+  </div>
+  @if (session.usuario(); as user) {
+    <div class="identity-card">
+      <span class="identity-avatar" aria-hidden="true">{{ user.nombre.charAt(0).toUpperCase() }}</span>
+      <div class="identity-text"><strong>{{ user.nombre }} {{ user.apellidos }}</strong><span>{{ user.email }}</span></div>
+      <span class="identity-role">{{ user.rol === 'COMPRADOR' ? 'Comprador' : user.rol === 'ORGANIZADOR' ? 'Organizador' : user.rol === 'ADMIN' ? 'Administrador' : 'Validador' }}</span>
+    </div>
+    @if (queryParams()?.has('permisos')) {
+      <div class="form-alert" role="alert">Tu sesión no tiene acceso a la página solicitada.</div>
+    }
+    @if (session.jwtRole() !== user.rol) {
+      <div class="verify-banner" role="status"><span aria-hidden="true">!</span><div><strong>Tu rol ha cambiado</strong><p>El perfil indica {{ user.rol }}, pero el token de tu sesión sigue siendo {{ session.jwtRole() }}. Cierra sesión y vuelve a entrar para activar los nuevos permisos.</p></div></div>
+    }
+    <div class="account-shortcuts">
+      @if (session.jwtRole() === 'COMPRADOR') {<a routerLink="/ser-organizador">Solicitar ser organizador <span aria-hidden="true">↗</span></a>}
+      @if (session.jwtRole() === 'ORGANIZADOR') {
+        <a routerLink="/organizador/validadores">Gestionar mi equipo <span aria-hidden="true">↗</span></a>
+        <a routerLink="/ser-organizador">Consultar mis solicitudes <span aria-hidden="true">↗</span></a>
+      }
+      @if (session.jwtRole() === 'ADMIN') {<a routerLink="/admin/solicitudes">Revisar solicitudes <span aria-hidden="true">↗</span></a>}
+    </div>
+    @if (!user.emailVerificado) {
+      <div class="verify-banner"><span aria-hidden="true">!</span><div><strong>Correo pendiente de verificación</strong><p>Confirma tu correo para proteger tu cuenta.</p></div>
+        <a [routerLink]="['/verificar-email']" [queryParams]="{email: user.email}">Verificar correo ↗</a></div>
+    } @else {
+      <div class="verified-banner"><span aria-hidden="true">✓</span> Correo electrónico verificado</div>
+    }
+    <div class="account-columns">
+      <section class="account-card" aria-labelledby="datos-title">
+        <div class="account-card__header"><span class="section-eyebrow">PERFIL</span><h2 id="datos-title">Datos personales</h2><p>La información que utilizaremos en tu cuenta de TicketFlow.</p></div>
+        <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+          <div class="account-grid">
+            <div class="field"><label for="nombre">Nombre</label><input id="nombre" formControlName="nombre" autocomplete="given-name" />
+              @if (profileForm.controls.nombre.touched && profileForm.controls.nombre.invalid) { <small class="field-error">Nombre obligatorio, máximo 100 caracteres.</small> }
+              @if (fieldErrors()['nombre']) { <small class="field-error">{{ fieldErrors()['nombre'] }}</small> }
+            </div>
+            <div class="field"><label for="apellidos">Apellidos</label><input id="apellidos" formControlName="apellidos" autocomplete="family-name" />
+              @if (profileForm.controls.apellidos.touched && profileForm.controls.apellidos.invalid) { <small class="field-error">Apellidos obligatorios, máximo 150 caracteres.</small> }
+              @if (fieldErrors()['apellidos']) { <small class="field-error">{{ fieldErrors()['apellidos'] }}</small> }
+            </div>
+          </div>
+          <div class="field"><label for="telefono">Teléfono (opcional)</label><input id="telefono" formControlName="telefono" type="tel" autocomplete="tel" placeholder="600 123 456" />
+            @if (profileForm.controls.telefono.touched && profileForm.controls.telefono.invalid) { <small class="field-error">Introduce de 9 a 15 dígitos, sin letras.</small> }
+            @if (fieldErrors()['telefono']) { <small class="field-error">{{ fieldErrors()['telefono'] }}</small> }
+          </div>
+          <div class="field"><label for="email">Correo electrónico</label><input id="email" [value]="user.email" disabled /><small class="field-hint">El correo no se puede modificar desde este formulario.</small></div>
+          @if (saved()) { <div class="form-success" role="status">Los cambios se han guardado correctamente.</div> }
+          @if (profileError()) { <div class="form-alert" role="alert">{{ profileError() }}</div> }
+          <button type="submit" class="button" [disabled]="updating()">{{ updating() ? 'Guardando…' : 'Guardar cambios' }}</button>
+        </form>
+      </section>
+      <section class="account-card" aria-labelledby="seguridad-title">
+        <div class="account-card__header"><span class="section-eyebrow">SEGURIDAD</span><h2 id="seguridad-title">Cambiar contraseña</h2><p>Después del cambio tendrás que iniciar sesión de nuevo.</p></div>
+        <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+          <div class="field"><label for="actual">Contraseña actual</label><input id="actual" formControlName="passwordActual" type="password" autocomplete="current-password" />
+            @if (passwordForm.controls.passwordActual.touched && passwordForm.controls.passwordActual.invalid) { <small class="field-error">Introduce la contraseña actual.</small> }
+          </div>
+          <div class="field"><label for="nueva">Nueva contraseña</label><input id="nueva" formControlName="passwordNueva" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" />
+            @if (passwordForm.controls.passwordNueva.touched && passwordForm.controls.passwordNueva.invalid) { <small class="field-error">Debe tener entre 8 y 72 caracteres.</small> }
+          </div>
+          <div class="field"><label for="repetida">Repite la nueva contraseña</label><input id="repetida" formControlName="passwordRepetida" type="password" autocomplete="new-password" />
+            @if (passwordForm.controls.passwordRepetida.touched && passwordForm.controls.passwordRepetida.invalid) { <small class="field-error">Repite la nueva contraseña.</small> }
+          </div>
+          @if (passwordError()) { <div class="form-alert" role="alert">{{ passwordError() }}</div> }
+          <button type="submit" class="button button--dark" [disabled]="updatingPassword()">{{ updatingPassword() ? 'Actualizando…' : 'Actualizar contraseña' }}</button>
+        </form>
+      </section>
+    </div>
+  } @else {
+    <div class="status-panel"><h2>Sesión no disponible</h2><p>Vuelve a iniciar sesión.</p><a routerLink="/acceso" class="button">Iniciar sesión</a></div>
+  }
+</section>

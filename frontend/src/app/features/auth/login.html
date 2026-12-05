@@ -1,0 +1,37 @@
+<section class="auth-shell shell">
+  <div class="auth-intro">
+    <span class="section-eyebrow">ÁREA PERSONAL / TICKETFLOW</span>
+    <h1>Tu próxima experiencia comienza aquí.</h1>
+    <p>Accede a tus entradas, tus compras y los eventos que te esperan.</p>
+    <div class="auth-feature"><span aria-hidden="true">✦</span> Tus entradas, en un solo lugar.</div>
+  </div>
+  <div class="auth-card">
+    <div class="auth-card__top"><span>BIENVENIDO DE NUEVO</span><span class="auth-card__dot" aria-hidden="true"></span></div>
+    <h2>Iniciar sesión</h2>
+    <p>Introduce tus credenciales para continuar.</p>
+    @if (passwordChanged) { <div class="form-success" role="status">Contraseña actualizada. Inicia sesión con la nueva contraseña.</div> }
+    @if (sessionInvalid) { <div class="form-alert" role="alert">Tu sesión ha caducado o tus permisos han cambiado. Inicia sesión de nuevo para continuar.</div> }
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label for="email">Correo electrónico</label>
+        <input id="email" formControlName="email" type="email" autocomplete="email" placeholder="nombre@ejemplo.com"
+          [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid" />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <small class="field-error">Introduce un correo electrónico válido.</small>
+        }
+      </div>
+      <div class="field">
+        <label for="password">Contraseña</label>
+        <div class="input-with-button">
+          <input id="password" formControlName="password" [type]="showPassword() ? 'text' : 'password'" autocomplete="current-password"
+            placeholder="Tu contraseña" [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid" />
+          <button type="button" class="show-password" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">{{ showPassword() ? 'Ocultar' : 'Mostrar' }}</button>
+        </div>
+        @if (form.controls.password.touched && form.controls.password.invalid) { <small class="field-error">La contraseña es obligatoria.</small> }
+      </div>
+      @if (error()) { <div class="form-alert" role="alert">{{ error() }}</div> }
+      <button class="button auth-submit" type="submit" [disabled]="loading()">{{ loading() ? 'Comprobando…' : 'Entrar en mi cuenta' }} <span aria-hidden="true">↗</span></button>
+    </form>
+    <div class="auth-card__foot">¿Aún no tienes cuenta? <a routerLink="/registro">Crear cuenta</a></div>
+  </div>
+</section>

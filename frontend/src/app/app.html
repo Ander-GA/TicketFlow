@@ -5,30 +5,34 @@
       <span class="brand__symbol" aria-hidden="true"><span></span></span>
       <span>Ticket<span class="brand__light">Flow</span></span>
     </a>
-
     <nav class="site-nav" aria-label="Navegación principal">
       <a routerLink="/eventos" routerLinkActive="is-active" ariaCurrentWhenActive="page">Explorar eventos</a>
+      @if (session.authenticated()) {
+        <a routerLink="/mi-cuenta" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mi cuenta</a>
+        @if (session.jwtRole() === 'COMPRADOR') { <a routerLink="/ser-organizador" routerLinkActive="is-active" ariaCurrentWhenActive="page">Ser organizador</a> }
+        @if (session.jwtRole() === 'ADMIN') { <a routerLink="/admin/solicitudes" routerLinkActive="is-active" ariaCurrentWhenActive="page">Solicitudes</a> }
+        @if (session.jwtRole() === 'ORGANIZADOR') { <a routerLink="/organizador/validadores" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mi equipo</a> }
+      }
     </nav>
-
-    <a class="header-cta" routerLink="/eventos">
-      Ver agenda <span aria-hidden="true">↗</span>
-    </a>
+    <div class="account-nav">
+      @if (session.authenticated()) {
+        @if (session.usuario(); as user) { <span class="account-name" [title]="user.email">{{ user.nombre }}</span> }
+        <button type="button" class="header-logout" (click)="salir()">Cerrar sesión</button>
+      } @else {
+        <a class="header-login" routerLink="/acceso">Iniciar sesión</a>
+        <a class="header-cta" routerLink="/registro">Crear cuenta <span aria-hidden="true">↗</span></a>
+      }
+    </div>
   </div>
 </header>
-
-<main id="contenido">
-  <router-outlet />
-</main>
-
+<main id="contenido"><router-outlet /></main>
 <footer class="site-footer">
   <div class="shell site-footer__inner">
     <div>
       <a class="brand brand--footer" routerLink="/eventos"><span class="brand__symbol" aria-hidden="true"><span></span></span>Ticket<span class="brand__light">Flow</span></a>
       <p>Experiencias reales. Entradas digitales.</p>
+      <a class="footer-activation" routerLink="/activar-validador">Activar cuenta de validador</a>
     </div>
-    <div class="site-footer__aside">
-      <span>Plataforma de eventos</span>
-      <small>© {{ year }} TicketFlow</small>
-    </div>
+    <div class="site-footer__aside"><span>Plataforma de eventos</span><small>© {{ year }} TicketFlow</small></div>
   </div>
 </footer>

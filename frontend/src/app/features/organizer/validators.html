@@ -1,0 +1,47 @@
+<section class="roles-page shell">
+  <div class="roles-hero roles-hero--compact"><div><span class="section-eyebrow">ÁREA DEL ORGANIZADOR</span><h1>Tu equipo de acceso.</h1><p>Crea cuentas de validadores de tu organización y entrégales un código de activación de un solo uso.</p></div><div class="hero-number"><span>{{ validators().length }}</span><strong>Personas en el equipo</strong></div></div>
+  <div class="roles-metrics"><div><span>Miembros del equipo</span><strong>{{ validators().length }}</strong></div><div><span>Cuentas activas</span><strong>{{ active() }}</strong></div><div><span>No activas</span><strong>{{ inactive() }}</strong></div></div>
+  @if (error()) { <div class="roles-alert" role="alert">{{ error() }} <button type="button" class="text-action" (click)="load()">Actualizar listado</button></div> }
+  @if (success()) { <div class="roles-success" role="status">{{ success() }} <button type="button" class="text-action" (click)="success.set(null)">Cerrar</button></div> }
+  <div class="roles-layout roles-layout--team">
+    <article class="roles-card">
+      <div class="roles-card__heading"><span class="section-eyebrow">PERSONAL</span><h2>Validadores registrados</h2><p>El acceso de cada validador está limitado a tu organización. La asignación a eventos concretos aún no está disponible en el backend.</p></div>
+      <label class="roles-search"><span>Buscar por nombre o correo</span><input type="search" [value]="search()" (input)="search.set($any($event.target).value)" placeholder="Buscar miembro"></label>
+      @if (loading()) { <div class="status-panel status-panel--loading" aria-label="Cargando miembros"></div> }
+      @else if (!filtered().length) { <div class="roles-empty"><strong>{{ search() ? 'Sin coincidencias' : 'Todavía no tienes validadores' }}</strong><p>{{ search() ? 'Prueba con otra búsqueda.' : 'Añade tu primer validador con el formulario.' }}</p></div> }
+      @else {
+        <div class="staff-list">
+          @for (member of filtered(); track member.id) {
+            <div class="staff-row"><div class="staff-avatar" aria-hidden="true">{{ member.nombre[0].toUpperCase() }}</div><div class="staff-info"><strong>{{ member.nombre }} {{ member.apellidos }}</strong><span>{{ member.email }}</span><small>Alta {{ member.fechaRegistro | date:'dd/MM/yyyy' }}</small></div>
+              <div class="staff-actions"><span class="role-tag" [class.role-tag--ok]="member.activo" [class.role-tag--bad]="!member.activo">{{ member.activo ? 'Activo' : 'No activo' }}</span>
+              @if (!member.activo) { <button type="button" class="text-action" [disabled]="itemBusy() !== null" (click)="regenerate(member)">{{ itemBusy() === member.id ? 'Procesando…' : 'Nuevo código' }}</button> }
+              @if (member.activo) { <button type="button" class="text-action text-action--danger" [disabled]="itemBusy() !== null" (click)="confirmDeactivate.set(member)">Desactivar</button> }
+              </div></div>
+          }
+        </div>
+      }
+    </article>
+    <aside class="roles-card">
+      <div class="roles-card__heading"><span class="section-eyebrow">AMPLÍA TU EQUIPO</span><h2>Nuevo validador</h2><p>La contraseña la establecerá la persona al activar su cuenta.</p></div>
+      <form class="staff-form" [formGroup]="form" (ngSubmit)="create()" novalidate>
+        <div class="field"><label for="st-nombre">Nombre</label><input id="st-nombre" formControlName="nombre" maxlength="100" autocomplete="off" placeholder="Nombre">@if (form.controls.nombre.touched && form.controls.nombre.invalid) { <small class="roles-error">Introduce un nombre válido.</small> }@if (fieldErrors()['nombre']) { <small class="roles-error">{{ fieldErrors()['nombre'] }}</small> }</div>
+        <div class="field"><label for="st-apellidos">Apellidos</label><input id="st-apellidos" formControlName="apellidos" maxlength="150" autocomplete="off" placeholder="Apellidos">@if (form.controls.apellidos.touched && form.controls.apellidos.invalid) { <small class="roles-error">Introduce los apellidos.</small> }@if (fieldErrors()['apellidos']) { <small class="roles-error">{{ fieldErrors()['apellidos'] }}</small> }</div>
+        <div class="field"><label for="st-email">Correo electrónico</label><input id="st-email" type="email" formControlName="email" maxlength="150" autocomplete="off" placeholder="validador@ejemplo.com">@if (form.controls.email.touched && form.controls.email.invalid) { <small class="roles-error">Introduce un correo válido.</small> }@if (fieldErrors()['email']) { <small class="roles-error">{{ fieldErrors()['email'] }}</small> }</div>
+        <div class="field"><label for="st-telefono">Teléfono (opcional)</label><input id="st-telefono" type="tel" formControlName="telefono" maxlength="30" autocomplete="off" placeholder="600 123 456">@if (form.controls.telefono.touched && form.controls.telefono.invalid) { <small class="roles-error">De 9 a 15 dígitos, sin letras.</small> }@if (fieldErrors()['telefono']) { <small class="roles-error">{{ fieldErrors()['telefono'] }}</small> }</div>
+        <button class="button" type="submit" [disabled]="busy()">{{ busy() ? 'Creando cuenta…' : 'Crear cuenta de validador' }}</button>
+      </form>
+    </aside>
+  </div>
+  @if (oneTimeCode(); as secret) {
+    <div class="dialog-backdrop"><section class="roles-dialog" role="dialog" aria-modal="true" aria-labelledby="secret-title"><span class="section-eyebrow">CREDENCIAL TEMPORAL</span>
+      <h2 id="secret-title">Código de activación</h2><p>Entrégaselo de forma segura a <strong>{{ secret.nombre }} {{ secret.apellidos }}</strong>. Solo se muestra en este momento; si lo pierdes, deberás regenerarlo.</p>
+      <div class="secret-box"><code>{{ secret.codigoActivacion }}</code></div>
+      <p class="body-muted">Caduca el {{ secret.fechaExpiracionCodigo | date:'dd/MM/yyyy HH:mm' }}. Cualquier regeneración invalida el código anterior.</p>
+      <div class="dialog-actions"><button type="button" class="button" (click)="copy()">{{ copied() ? 'Copiado ✓' : 'Copiar código' }}</button><button type="button" class="button button--ghost" (click)="oneTimeCode.set(null)">He guardado el código</button></div>
+      <p class="form-meta">Si el navegador no permite copiar, puedes seleccionar el código manualmente. El validador debe introducirlo en la página de activación de TicketFlow.</p>
+    </section></div>
+  }
+  @if (confirmDeactivate(); as member) {
+    <div class="dialog-backdrop"><section class="roles-dialog" role="dialog" aria-modal="true" aria-labelledby="deactivate-title"><h2 id="deactivate-title">¿Desactivar a {{ member.nombre }}?</h2><p>Su cuenta dejará de poder iniciar sesión. No existe aún una función de reactivación en el backend.</p><div class="dialog-actions"><button type="button" class="button button--dark" [disabled]="itemBusy() !== null" (click)="deactivate()">{{ itemBusy() !== null ? 'Desactivando…' : 'Confirmar desactivación' }}</button><button type="button" class="button button--ghost" [disabled]="itemBusy() !== null" (click)="confirmDeactivate.set(null)">Cancelar</button></div></section></div>
+  }
+</section>

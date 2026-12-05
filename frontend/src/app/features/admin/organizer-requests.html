@@ -1,0 +1,41 @@
+<section class="roles-page shell">
+  <div class="roles-hero roles-hero--compact"><div><span class="section-eyebrow">PANEL ADMINISTRATIVO</span><h1>Solicitudes de organizador.</h1><p>Evalúa las solicitudes en orden de llegada. Cada decisión deja trazabilidad en el backend.</p></div><div class="hero-number"><span>{{ requests().length | number:'1.0-0' }}</span><strong>Solicitudes pendientes</strong></div></div>
+  <div class="roles-toolbar"><label class="roles-search"><span>Buscar solicitudes</span><input type="search" [value]="search()" (input)="search.set($any($event.target).value)" placeholder="Nombre, correo o motivo"></label><button class="button button--ghost" type="button" (click)="load()" [disabled]="loading()">Actualizar bandeja</button></div>
+  @if (info()) { <div class="roles-success" role="status">{{ info() }} <button type="button" class="text-action" (click)="info.set(null)">Cerrar</button></div> }
+  @if (error()) { <div class="roles-alert" role="alert">{{ error() }} <button type="button" class="text-action" (click)="load()">Reintentar</button></div> }
+  @if (loading()) { <div class="status-panel status-panel--loading" aria-label="Cargando solicitudes"></div> }
+  @else if (visible().length === 0) { <div class="status-panel"><h2>{{ search() ? 'Sin coincidencias' : 'Bandeja al día' }}</h2><p>{{ search() ? 'Prueba con otros términos de búsqueda.' : 'No hay solicitudes pendientes de revisión.' }}</p></div> }
+  @else {
+    <div class="admin-requests">
+      @for (request of visible(); track request.id) {
+        <article class="roles-card request-list-card">
+          <div class="request-icon" aria-hidden="true">{{ request.nombreSolicitante.slice(0, 1).toUpperCase() }}</div>
+          <div class="request-list-card__main"><div class="request-list-card__heading"><h2>{{ request.nombreSolicitante }}</h2><span class="role-tag">Pendiente</span></div>
+            <span class="request-email">{{ request.emailSolicitante }}</span><p>{{ request.motivo }}</p><small>Presentada {{ request.fechaSolicitud | date:'dd/MM/yyyy · HH:mm' }}</small>
+          </div>
+          <button type="button" class="button button--dark" (click)="inspect(request)">Revisar <span aria-hidden="true">↗</span></button>
+        </article>
+      }
+    </div>
+  }
+  @if (selected(); as request) {
+    <div class="dialog-backdrop">
+      <section role="dialog" aria-modal="true" aria-labelledby="review-title" class="roles-dialog">
+        <div class="dialog-top"><span class="section-eyebrow">REVISAR SOLICITUD #{{ request.id }}</span><button type="button" class="dialog-close" [disabled]="busy()" (click)="close()" aria-label="Cerrar revisión">×</button></div>
+        <h2 id="review-title">{{ request.nombreSolicitante }}</h2><p class="request-email">{{ request.emailSolicitante }}</p>
+        <div class="dialog-motivo"><small>Motivo indicado</small><p>{{ request.motivo }}</p></div>
+        <h3>Historial de esta persona</h3>
+        @if (historyLoading()) { <p class="body-muted">Consultando historial…</p> }
+        @else if (historyError()) { <p class="roles-error" role="alert">{{ historyError() }}</p> }
+        @else { <ul class="dialog-history">@for (previous of history(); track previous.id) { <li><span class="role-tag" [class.role-tag--ok]="previous.estado === 'APROBADA'" [class.role-tag--bad]="previous.estado === 'RECHAZADA'">{{ previous.estado }}</span><small>{{ previous.fechaSolicitud | date:'dd/MM/yyyy' }}</small>@if (previous.observacionResolucion) {<p>{{ previous.observacionResolucion }}</p>}</li> }</ul> }
+        <div class="dialog-actions">
+          <button type="button" class="button button--dark" (click)="choose('aprobar')" [disabled]="busy()">Aprobar</button>
+          <button type="button" class="button button--ghost" (click)="choose('rechazar')" [disabled]="busy()">Rechazar</button>
+        </div>
+        @if (action() === 'aprobar') { <div class="decision-box"><strong>Confirmar aprobación</strong><p>El solicitante obtendrá el rol ORGANIZADOR. Necesitará volver a iniciar sesión para renovar su JWT.</p><button class="button" type="button" (click)="resolve()" [disabled]="busy()">{{ busy() ? 'Procesando…' : 'Confirmar aprobación' }}</button></div> }
+        @if (action() === 'rechazar') { <form [formGroup]="rejectForm" (ngSubmit)="resolve()" class="decision-box"><label for="reason" class="roles-label">Motivo del rechazo (obligatorio)</label><textarea rows="3" id="reason" formControlName="motivo" maxlength="500" placeholder="Explica de forma concreta qué debe corregir…"></textarea><small class="body-muted">{{ rejectForm.controls.motivo.value.length }}/500 caracteres</small>@if (rejectForm.controls.motivo.touched && rejectForm.invalid) { <p class="roles-error">Es obligatorio indicar un motivo de hasta 500 caracteres.</p> }<button type="submit" class="button" [disabled]="busy()">{{ busy() ? 'Procesando…' : 'Confirmar rechazo' }}</button></form> }
+        @if (actionError()) { <p class="roles-alert" role="alert">{{ actionError() }}</p> }
+      </section>
+    </div>
+  }
+</section>

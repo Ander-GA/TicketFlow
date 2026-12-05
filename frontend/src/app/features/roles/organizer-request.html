@@ -1,0 +1,52 @@
+<section class="roles-page shell">
+  <div class="roles-hero">
+    <div><span class="section-eyebrow">CRECE CON TICKETFLOW</span>
+      <h1>Tu próxima experiencia empieza aquí.</h1>
+      <p>Solicita acceso para publicar eventos, gestionar entradas y preparar a tu equipo de validación.</p>
+      <div class="roles-hero__actions"><a routerLink="/eventos" class="button button--ghost">Explorar eventos</a></div>
+    </div>
+    <div class="hero-number" aria-hidden="true"><span>01</span><strong>De asistente a organizador.</strong></div>
+  </div>
+  <div class="roles-layout">
+    <article class="roles-card">
+      <div class="roles-card__heading"><span class="section-eyebrow">SOLICITUD DE ACCESO</span><h2>Cuéntanos qué vas a organizar</h2>
+        <p>El equipo administrador revisará tu solicitud antes de habilitar las herramientas de organización.</p></div>
+      @if (loading()) { <div class="status-panel status-panel--loading" aria-label="Cargando solicitudes"></div> }
+      @else if (session.usuario()?.rol === 'ORGANIZADOR') {
+        <div class="roles-notice roles-notice--ok"><strong>Ya eres organizador</strong><p>Tu cuenta está aprobada. Aquí puedes consultar el historial de tus solicitudes.</p><a routerLink="/mi-cuenta" class="button button--dark">Volver a mi cuenta</a></div>
+      } @else if (pending()) {
+        <div class="roles-notice"><strong>Solicitud en revisión</strong><p>Ya tienes una solicitud pendiente. Solo es posible mantener una solicitud abierta a la vez.</p></div>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <label for="motivo" class="roles-label">Motivo de la solicitud</label>
+          <textarea id="motivo" rows="6" maxlength="500" formControlName="motivo" placeholder="Describe el tipo de eventos que planeas organizar..." aria-describedby="motivo-ayuda"></textarea>
+          <div class="form-meta"><span id="motivo-ayuda">Entre 1 y 500 caracteres, sin contar espacios en blanco como contenido.</span><span>{{ form.controls.motivo.value.length }}/500</span></div>
+          @if (form.controls.motivo.touched && form.controls.motivo.invalid) { <p class="roles-error">Escribe un motivo (máximo 500 caracteres).</p> }
+          <button type="submit" class="button" [disabled]="busy()">{{ busy() ? 'Enviando…' : 'Enviar solicitud' }} <span aria-hidden="true">↗</span></button>
+        </form>
+      }
+      @if (error()) { <div class="roles-alert" role="alert">{{ error() }} <button type="button" class="text-action" (click)="load()">Reintentar</button></div> }
+      @if (success()) { <div class="roles-success" role="status">{{ success() }}</div> }
+    </article>
+    <aside class="roles-card roles-card--side">
+      <div class="roles-card__heading"><span class="section-eyebrow">TU HISTORIAL</span><h2>Seguimiento</h2><p>Tus solicitudes, ordenadas de más reciente a más antigua.</p></div>
+      @if (loading()) { <p class="body-muted">Consultando historial…</p> }
+      @else if (!requests().length) { <div class="roles-empty"><strong>Sin solicitudes anteriores</strong><p>Cuando envíes una, podrás seguir su estado aquí.</p></div> }
+      @else {
+        <ol class="role-timeline">
+          @for (request of requests(); track request.id) {
+            <li>
+              <div class="timeline-marker" [class.timeline-marker--ok]="request.estado === 'APROBADA'" [class.timeline-marker--bad]="request.estado === 'RECHAZADA'"></div>
+              <div><span class="role-tag" [class.role-tag--ok]="request.estado === 'APROBADA'" [class.role-tag--bad]="request.estado === 'RECHAZADA'">{{ request.estado === 'PENDIENTE' ? 'En revisión' : request.estado === 'APROBADA' ? 'Aprobada' : 'Rechazada' }}</span>
+                <small>{{ request.fechaSolicitud | date:'dd/MM/yyyy HH:mm' }}</small>
+                <p>{{ request.motivo }}</p>
+                @if (request.observacionResolucion) { <div class="timeline-reason"><strong>Motivo de resolución</strong><span>{{ request.observacionResolucion }}</span></div> }
+                @if (request.fechaResolucion) { <small>Resuelta: {{ request.fechaResolucion | date:'dd/MM/yyyy HH:mm' }}</small> }
+              </div>
+            </li>
+          }
+        </ol>
+      }
+    </aside>
+  </div>
+</section>
