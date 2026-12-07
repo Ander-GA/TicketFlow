@@ -13,6 +13,7 @@
       }
       @if (session.authenticated()) {
         @if (session.jwtRole() !== 'VALIDADOR') { <a routerLink="/mi-cuenta" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mi cuenta</a> }
+        @if (canBuy()) { <a routerLink="/mis-entradas" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mis entradas</a> }
         @if (session.jwtRole() === 'COMPRADOR') { <a routerLink="/ser-organizador" routerLinkActive="is-active" ariaCurrentWhenActive="page">Ser organizador</a> }
         @if (session.jwtRole() === 'ADMIN') { <a routerLink="/admin/solicitudes" routerLinkActive="is-active" ariaCurrentWhenActive="page">Solicitudes</a> }
         @if (session.jwtRole() === 'ORGANIZADOR') { <a routerLink="/organizador/eventos" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mis eventos</a> <a routerLink="/organizador/validadores" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mi equipo</a> }
@@ -29,6 +30,31 @@
     </div>
   </div>
 </header>
+<nav class="mobile-nav" aria-label="Navegación móvil">
+  @if (session.jwtRole() === 'VALIDADOR') {
+    <a routerLink="/validador/eventos" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">▣</span>Eventos</a>
+  } @else if (session.jwtRole() === 'ORGANIZADOR') {
+    <a routerLink="/organizador/eventos" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">▦</span>Mis eventos</a>
+    <a routerLink="/organizador/validadores" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">♟</span>Equipo</a>
+    <a routerLink="/eventos" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">⌕</span>Explorar</a>
+    <a routerLink="/mis-entradas" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">▱</span>Entradas</a>
+  } @else {
+    <a routerLink="/eventos" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">⌕</span>Explorar</a>
+    @if (canBuy()) { <a routerLink="/mis-entradas" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">▱</span>Entradas</a> }
+    @if (session.jwtRole() === 'ADMIN') { <a routerLink="/admin/solicitudes" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">▤</span>Solicitudes</a> }
+  }
+  @if (session.authenticated() && session.jwtRole() !== 'VALIDADOR') { <a routerLink="/mi-cuenta" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">○</span>Cuenta</a> }
+  @if (!session.authenticated()) { <a routerLink="/acceso" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">○</span>Acceso</a><a routerLink="/registro" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">＋</span>Registro</a> }
+</nav>
+<div class="toast-stack" aria-label="Notificaciones">
+  @for (n of feedback.notices(); track n.id) {
+    <article class="toast" [class.toast-error]="n.kind === 'error'" [attr.role]="n.kind === 'error' ? 'alert' : 'status'">
+      <span class="toast-icon" aria-hidden="true">{{ n.kind === 'error' ? '!' : '✓' }}</span>
+      <div><strong>{{ n.kind === 'error' ? 'Revisa esta operación' : 'Operación completada' }}</strong><p>{{ n.text }}</p></div>
+      <button type="button" (click)="feedback.dismiss(n.id)" aria-label="Cerrar notificación">×</button>
+    </article>
+  }
+</div>
 <main id="contenido"><router-outlet /></main>
 @if (session.jwtRole() !== 'VALIDADOR') {
 <footer class="site-footer">

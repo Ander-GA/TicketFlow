@@ -20,6 +20,7 @@
       </span>
     </div>
 
+    <a class="mobile-tickets-cta button" href="#tickets-title">Consultar entradas y precios ↓</a>
     <div class="detail-grid">
       <div class="detail-content">
         <div class="cover" [class.cover--without-image]="!e.imagen">
@@ -61,6 +62,7 @@
           <p class="body-muted">Precios de venta inicial y disponibilidad actual del evento.</p>
         </div>
       </div>
+      @if (canBuy()) { <p class="body-muted"><a routerLink="/mis-entradas">Consultar mis reservas y entradas</a></p> }
       @if (modalidades().length === 0) {
         <div class="status-panel"><h2>No hay modalidades disponibles</h2><p>El organizador todavía no ha publicado tipos de entrada activos.</p></div>
       } @else {
@@ -76,6 +78,19 @@
                 }
               </div></div>
               <div class="ticket-item__price"><span>PRECIO POR ENTRADA</span><strong>{{ modalidad.tipo.precio === 0 ? 'Gratis' : euros(modalidad.tipo.precio) }}</strong></div>
+              @if (estadoVenta(modalidad.tipo, modalidad.disponibilidad) === 'Disponibles' && (!authenticated() || canBuy())) {
+                <div class="ticket-purchase">
+                  @if (authenticated()) {
+                    <div class="quantity" aria-label="Cantidad">
+                      <button type="button" (click)="changeQuantity(modalidad, -1)" [disabled]="quantity(modalidad.tipo.id) <= 1 || reserving() !== null" aria-label="Restar una entrada">−</button>
+                      <strong>{{ quantity(modalidad.tipo.id) }}</strong>
+                      <button type="button" (click)="changeQuantity(modalidad, 1)" [disabled]="quantity(modalidad.tipo.id) >= maxQuantity(modalidad) || reserving() !== null" aria-label="Añadir una entrada">＋</button>
+                    </div>
+                    <span class="body-muted">Total {{ euros(quantity(modalidad.tipo.id) * modalidad.tipo.precio) }}</span>
+                  }
+                  <button type="button" class="button" [disabled]="reserving() !== null || quantity(modalidad.tipo.id) > maxQuantity(modalidad)" (click)="reserve(modalidad)">{{ reserving() === modalidad.tipo.id ? 'Reservando…' : (authenticated() ? 'Reservar' : 'Inicia sesión para reservar') }}</button>
+                </div>
+              }
             </article>
           }
         </div>

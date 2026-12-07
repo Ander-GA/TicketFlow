@@ -5,7 +5,7 @@
       <button type="button" class="button" (click)="create()">＋ Crear evento</button>
     </header>
     <div class="metrics" aria-label="Resumen de eventos">
-      <article><span>Total de eventos</span><strong>{{ counts().all }}</strong><small>Tu catálogo</small></article>
+      <article class="secondary-metric"><span>Total de eventos</span><strong>{{ counts().all }}</strong><small>Tu catálogo</small></article>
       <article><span>Publicados</span><strong class="green">{{ counts().live }}</strong><small>Visibles al público</small></article>
       <article><span>Borradores</span><strong>{{ counts().drafts }}</strong><small>Por preparar</small></article>
       <article class="secondary-metric"><span>Cerrados</span><strong>{{ counts().closed }}</strong><small>Finalizados o cancelados</small></article>
@@ -57,8 +57,8 @@
           <button type="button" [class.active]="tab() === 'preview'" [disabled]="!selected() || busy()" (click)="tab.set('preview')"><span>04</span> Vista previa</button>
         </nav>
         @if (selected(); as e) {
-          <div class="publish-box">
-            <strong>Estado del evento</strong>
+          <details class="publish-box" [open]="wide"><summary>Estado y acciones del evento</summary><div class="publish-actions">
+
             @if (e.estado === 'BORRADOR') {
               <p>{{ publishReady() ? 'Configuración básica lista para publicar.' : 'Completa un aforo válido, una fecha futura y al menos un tipo activo.' }}</p>
               <button type="button" class="button" [disabled]="busy() || !publishReady()" (click)="transition('publicar')">Publicar evento</button>
@@ -69,7 +69,7 @@
               <button type="button" class="button button--ghost" [disabled]="busy()" (click)="transition('finalizar')">Finalizar evento</button>
             }
             @if (editable()) {<button type="button" class="danger-link" [disabled]="busy()" (click)="transition('cancelar')">Cancelar evento</button>}
-          </div>
+          </div></details>
         }
       </aside>
       <div class="editor-content">
@@ -79,21 +79,21 @@
             <form #eventForm="ngForm" (ngSubmit)="save(eventForm)" novalidate>
               <fieldset [disabled]="busy() || !editable()">
                 <div class="form-grid">
-                  <label class="full">Título<input name="titulo" [(ngModel)]="draft.titulo" required maxlength="150" placeholder="Ej. Festival de música"></label>
-                  <label class="full">Descripción<textarea name="descripcion" [(ngModel)]="draft.descripcion" required rows="5" placeholder="Cuenta a los asistentes qué encontrarán."></textarea></label>
-                  <label>Fecha y hora de inicio<input type="datetime-local" name="fechaInicio" [(ngModel)]="draft.fechaInicio" required></label>
-                  <label>Fecha y hora de fin (opcional)<input type="datetime-local" name="fechaFin" [(ngModel)]="draft.fechaFin"></label>
-                  <label>Ubicación<input name="ubicacion" [(ngModel)]="draft.ubicacion" required maxlength="255" placeholder="Bilbao"></label>
-                  <label>Dirección<input name="direccion" [(ngModel)]="draft.direccion" required maxlength="255"></label>
-                  <label>Aforo máximo<input type="number" name="aforoMaximo" [(ngModel)]="draft.aforoMaximo" required min="1" max="2147483647" step="1"></label>
-                  <label>Inicio general de venta (opcional)<input type="datetime-local" name="fechaInicioVentaGeneral" [(ngModel)]="draft.fechaInicioVentaGeneral" [disabled]="selected()?.estado === 'PUBLICADO'"></label>
+                  <label class="full">Título<input name="titulo" [attr.aria-invalid]="fieldErrors()['titulo'] ? true : null" [attr.aria-describedby]="fieldErrors()['titulo'] ? 'err-titulo' : null" (ngModelChange)="clearField('titulo')" [(ngModel)]="draft.titulo" required maxlength="150" placeholder="Ej. Festival de música">@if (fieldErrors()['titulo']) {<small class="tf-field-error" id="err-titulo">{{ fieldErrors()['titulo'] }}</small>}</label>
+                  <label class="full">Descripción<textarea name="descripcion" [attr.aria-invalid]="fieldErrors()['descripcion'] ? true : null" [attr.aria-describedby]="fieldErrors()['descripcion'] ? 'err-descripcion' : null" (ngModelChange)="clearField('descripcion')" [(ngModel)]="draft.descripcion" required rows="5" placeholder="Cuenta a los asistentes qué encontrarán."></textarea>@if (fieldErrors()['descripcion']) {<small class="tf-field-error" id="err-descripcion">{{ fieldErrors()['descripcion'] }}</small>}</label>
+                  <label>Fecha y hora de inicio<input type="datetime-local" name="fechaInicio" [attr.aria-invalid]="fieldErrors()['fechaInicio'] ? true : null" [attr.aria-describedby]="fieldErrors()['fechaInicio'] ? 'err-fechaInicio' : null" (ngModelChange)="clearField('fechaInicio')" [(ngModel)]="draft.fechaInicio" required>@if (fieldErrors()['fechaInicio']) {<small class="tf-field-error" id="err-fechaInicio">{{ fieldErrors()['fechaInicio'] }}</small>}</label>
+                  <label>Fecha y hora de fin (opcional)<input type="datetime-local" name="fechaFin" [attr.aria-invalid]="fieldErrors()['fechaFin'] ? true : null" [attr.aria-describedby]="fieldErrors()['fechaFin'] ? 'err-fechaFin' : null" (ngModelChange)="clearField('fechaFin')" [(ngModel)]="draft.fechaFin">@if (fieldErrors()['fechaFin']) {<small class="tf-field-error" id="err-fechaFin">{{ fieldErrors()['fechaFin'] }}</small>}</label>
+                  <label>Ubicación<input name="ubicacion" [attr.aria-invalid]="fieldErrors()['ubicacion'] ? true : null" [attr.aria-describedby]="fieldErrors()['ubicacion'] ? 'err-ubicacion' : null" (ngModelChange)="clearField('ubicacion')" [(ngModel)]="draft.ubicacion" required maxlength="255" placeholder="Bilbao">@if (fieldErrors()['ubicacion']) {<small class="tf-field-error" id="err-ubicacion">{{ fieldErrors()['ubicacion'] }}</small>}</label>
+                  <label>Dirección<input name="direccion" [attr.aria-invalid]="fieldErrors()['direccion'] ? true : null" [attr.aria-describedby]="fieldErrors()['direccion'] ? 'err-direccion' : null" (ngModelChange)="clearField('direccion')" [(ngModel)]="draft.direccion" required maxlength="255">@if (fieldErrors()['direccion']) {<small class="tf-field-error" id="err-direccion">{{ fieldErrors()['direccion'] }}</small>}</label>
+                  <label>Aforo máximo<input type="number" name="aforoMaximo" [attr.aria-invalid]="fieldErrors()['aforoMaximo'] ? true : null" [attr.aria-describedby]="fieldErrors()['aforoMaximo'] ? 'err-aforoMaximo' : null" (ngModelChange)="clearField('aforoMaximo')" [(ngModel)]="draft.aforoMaximo" required min="1" max="2147483647" step="1">@if (fieldErrors()['aforoMaximo']) {<small class="tf-field-error" id="err-aforoMaximo">{{ fieldErrors()['aforoMaximo'] }}</small>}</label>
+                  <label>Inicio general de venta (opcional)<input type="datetime-local" name="fechaInicioVentaGeneral" [attr.aria-invalid]="fieldErrors()['fechaInicioVentaGeneral'] ? true : null" [attr.aria-describedby]="fieldErrors()['fechaInicioVentaGeneral'] ? 'err-fechaInicioVentaGeneral' : null" (ngModelChange)="clearField('fechaInicioVentaGeneral')" [(ngModel)]="draft.fechaInicioVentaGeneral" [disabled]="selected()?.estado === 'PUBLICADO'">@if (fieldErrors()['fechaInicioVentaGeneral']) {<small class="tf-field-error" id="err-fechaInicioVentaGeneral">{{ fieldErrors()['fechaInicioVentaGeneral'] }}</small>}</label>
                 </div>
-                <div class="subsection"><h3>Política de reventa</h3><p>Configura los límites. El mercado de reventa se desarrollará en una fase posterior.</p></div>
+                <details class="resale-options" [open]="wide"><summary>Política de reventa (opcional)</summary><p>Configura los límites. El mercado de reventa se desarrollará en una fase posterior.</p>
                 <div class="form-grid">
-                  <label>Precio permitido<select name="politicaPrecioReventa" [(ngModel)]="draft.politicaPrecioReventa"><option value="PRECIO_ORIGINAL">Precio original</option><option value="PORCENTAJE_MAXIMO">Porcentaje máximo</option><option value="SIN_LIMITE">Sin límite</option></select></label>
-                  @if (draft.politicaPrecioReventa === 'PORCENTAJE_MAXIMO') {<label>Porcentaje máximo<input type="number" name="porcentajeMaximoReventa" [(ngModel)]="draft.porcentajeMaximoReventa" required min="0" step="0.01"></label>}
-                  <label>Fecha límite de reventa (opcional)<input type="datetime-local" name="fechaLimiteReventa" [(ngModel)]="draft.fechaLimiteReventa"></label>
-                </div>
+                  <label>Precio permitido<select name="politicaPrecioReventa" [attr.aria-invalid]="fieldErrors()['politicaPrecioReventa'] ? true : null" [attr.aria-describedby]="fieldErrors()['politicaPrecioReventa'] ? 'err-politicaPrecioReventa' : null" (ngModelChange)="clearField('politicaPrecioReventa')" [(ngModel)]="draft.politicaPrecioReventa"><option value="PRECIO_ORIGINAL">Precio original</option><option value="PORCENTAJE_MAXIMO">Porcentaje máximo</option><option value="SIN_LIMITE">Sin límite</option></select>@if (fieldErrors()['politicaPrecioReventa']) {<small class="tf-field-error" id="err-politicaPrecioReventa">{{ fieldErrors()['politicaPrecioReventa'] }}</small>}</label>
+                  @if (draft.politicaPrecioReventa === 'PORCENTAJE_MAXIMO') {<label>Porcentaje máximo<input type="number" name="porcentajeMaximoReventa" [attr.aria-invalid]="fieldErrors()['porcentajeMaximoReventa'] ? true : null" [attr.aria-describedby]="fieldErrors()['porcentajeMaximoReventa'] ? 'err-porcentajeMaximoReventa' : null" (ngModelChange)="clearField('porcentajeMaximoReventa')" [(ngModel)]="draft.porcentajeMaximoReventa" required min="0" step="0.01">@if (fieldErrors()['porcentajeMaximoReventa']) {<small class="tf-field-error" id="err-porcentajeMaximoReventa">{{ fieldErrors()['porcentajeMaximoReventa'] }}</small>}</label>}
+                  <label>Fecha límite de reventa (opcional)<input type="datetime-local" name="fechaLimiteReventa" [attr.aria-invalid]="fieldErrors()['fechaLimiteReventa'] ? true : null" [attr.aria-describedby]="fieldErrors()['fechaLimiteReventa'] ? 'err-fechaLimiteReventa' : null" (ngModelChange)="clearField('fechaLimiteReventa')" [(ngModel)]="draft.fechaLimiteReventa">@if (fieldErrors()['fechaLimiteReventa']) {<small class="tf-field-error" id="err-fechaLimiteReventa">{{ fieldErrors()['fechaLimiteReventa'] }}</small>}</label>
+                </div></details>
               </fieldset>
               @if (editable()) {<div class="form-actions"><button type="submit" class="button" [disabled]="busy()">{{ busy() ? 'Guardando…' : (mode() === 'create' ? 'Crear borrador y continuar' : 'Guardar cambios') }}</button></div>}
             </form>
@@ -124,11 +124,11 @@
                 <h3>{{ ticketEditing() ? 'Editar tipo' : 'Nuevo tipo de entrada' }}</h3>
                 @if (ticketEditing()?.condicionesBloqueadas) {<p class="notice">El precio y la fecha de venta ya están bloqueados por reservas o compras.</p>}
                 <fieldset [disabled]="busy()"><div class="form-grid">
-                  <label>Nombre<input name="nombre" [(ngModel)]="ticketDraft.nombre" required maxlength="100"></label>
-                  <label>Descripción<input name="descripcion" [(ngModel)]="ticketDraft.descripcion" maxlength="2000"></label>
-                  <label>Precio (€)<input type="number" name="precio" [(ngModel)]="ticketDraft.precio" min="0" max="99999999.99" step="0.01" required [disabled]="!!ticketEditing()?.condicionesBloqueadas"></label>
-                  <label>Plazas<input type="number" name="cantidadTotal" [(ngModel)]="ticketDraft.cantidadTotal" min="1" step="1" required></label>
-                  <label class="full">Inicio de venta propio (opcional)<input type="datetime-local" name="fechaInicioVenta" [(ngModel)]="ticketDraft.fechaInicioVenta" [disabled]="!!ticketEditing()?.condicionesBloqueadas"></label>
+                  <label>Nombre<input name="nombre" [attr.aria-invalid]="fieldErrors()['nombre'] ? true : null" [attr.aria-describedby]="fieldErrors()['nombre'] ? 'err-nombre' : null" (ngModelChange)="clearField('nombre')" [(ngModel)]="ticketDraft.nombre" required maxlength="100">@if (fieldErrors()['nombre']) {<small class="tf-field-error" id="err-nombre">{{ fieldErrors()['nombre'] }}</small>}</label>
+                  <label>Descripción<input name="descripcion" [attr.aria-invalid]="fieldErrors()['descripcion'] ? true : null" [attr.aria-describedby]="fieldErrors()['descripcion'] ? 'err-descripcion' : null" (ngModelChange)="clearField('descripcion')" [(ngModel)]="ticketDraft.descripcion" maxlength="2000">@if (fieldErrors()['descripcion']) {<small class="tf-field-error" id="err-descripcion">{{ fieldErrors()['descripcion'] }}</small>}</label>
+                  <label>Precio (€)<input type="number" name="precio" [attr.aria-invalid]="fieldErrors()['precio'] ? true : null" [attr.aria-describedby]="fieldErrors()['precio'] ? 'err-precio' : null" (ngModelChange)="clearField('precio')" [(ngModel)]="ticketDraft.precio" min="0" max="99999999.99" step="0.01" required [disabled]="!!ticketEditing()?.condicionesBloqueadas">@if (fieldErrors()['precio']) {<small class="tf-field-error" id="err-precio">{{ fieldErrors()['precio'] }}</small>}</label>
+                  <label>Plazas<input type="number" name="cantidadTotal" [attr.aria-invalid]="fieldErrors()['cantidadTotal'] ? true : null" [attr.aria-describedby]="fieldErrors()['cantidadTotal'] ? 'err-cantidadTotal' : null" (ngModelChange)="clearField('cantidadTotal')" [(ngModel)]="ticketDraft.cantidadTotal" min="1" step="1" required>@if (fieldErrors()['cantidadTotal']) {<small class="tf-field-error" id="err-cantidadTotal">{{ fieldErrors()['cantidadTotal'] }}</small>}</label>
+                  <label class="full">Inicio de venta propio (opcional)<input type="datetime-local" name="fechaInicioVenta" [attr.aria-invalid]="fieldErrors()['fechaInicioVenta'] ? true : null" [attr.aria-describedby]="fieldErrors()['fechaInicioVenta'] ? 'err-fechaInicioVenta' : null" (ngModelChange)="clearField('fechaInicioVenta')" [(ngModel)]="ticketDraft.fechaInicioVenta" [disabled]="!!ticketEditing()?.condicionesBloqueadas">@if (fieldErrors()['fechaInicioVenta']) {<small class="tf-field-error" id="err-fechaInicioVenta">{{ fieldErrors()['fechaInicioVenta'] }}</small>}</label>
                 </div></fieldset>
                 <div class="form-actions"><button type="submit" class="button" [disabled]="busy()">Guardar tipo</button><button type="button" class="button button--ghost" [disabled]="busy()" (click)="ticketFormOpen.set(false)">Cerrar</button></div>
               </form>
@@ -172,6 +172,6 @@
     </div>
   }
   @if (confirmation(); as c) {
-    <div class="overlay"><section role="dialog" aria-modal="true" aria-labelledby="confirm-title" class="surface confirm"><h2 id="confirm-title">{{ c.title }}</h2><p>{{ c.detail }}</p><div class="form-actions"><button type="button" class="button button--dark" (click)="confirm()">Confirmar</button><button type="button" class="button button--ghost" (click)="confirmation.set(null)">Volver</button></div></section></div>
+    <dialog tfModal (dismissed)="confirmation.set(null)" aria-labelledby="confirm-title" class="tf-dialog"><h2 id="confirm-title">¿{{ c.title }}?</h2><p>{{ c.detail }}</p><div class="tf-dialog-actions"><button type="button" autofocus class="button button--ghost" (click)="confirmation.set(null)">Volver</button><button type="button" class="button button--dark" [class.tf-danger]="c.title.startsWith('Cancelar') || c.title.startsWith('Finalizar') || c.title.startsWith('Eliminar')" (click)="confirm()">Sí, {{ c.title.toLowerCase() }}</button></div></dialog>
   }
 </section>

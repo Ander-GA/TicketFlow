@@ -67,5 +67,10 @@ export const routes: Routes = [
     canActivate: [roleGuard(['VALIDADOR'])],
     loadComponent: () => import('./features/validator/assigned-events').then(m => m.AssignedEvents),
   },
+  {
+    path: 'mis-entradas', title: 'Mis entradas | TicketFlow',
+    canActivate: [roleGuard(['COMPRADOR', 'ORGANIZADOR'])],
+    loadComponent: () => import('./features/buyer/wallet').then(m => m.Wallet),
+  },
   {path: '**', redirectTo: 'eventos'},
 ];

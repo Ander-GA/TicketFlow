@@ -1,3 +1,4 @@
+import { feedbackSignal } from '../../core/ui/feedback';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
@@ -20,7 +21,7 @@ export class Login {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly loading = signal(false);
-  readonly error = signal<string | null>(null);
+  readonly error = feedbackSignal<string | null>(null, 'error');
   readonly showPassword = signal(false);
   readonly passwordChanged = this.route.snapshot.queryParamMap.has('passwordCambiada');
   readonly sessionInvalid = this.route.snapshot.queryParamMap.has('sesionNoValida');

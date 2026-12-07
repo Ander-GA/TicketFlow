@@ -1,3 +1,4 @@
+import { feedbackSignal } from '../../core/ui/feedback';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +19,7 @@ export class EventCatalog implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   readonly eventos = signal<EventItem[]>([]);
   readonly cargando = signal(true);
-  readonly error = signal<string | null>(null);
+  readonly error = feedbackSignal<string | null>(null, 'error');
   readonly cantidadProximos = computed(() => this.eventos().filter(evento => esFuturo(evento.fechaInicio)).length);
 
   // Campos que modifica el usuario, separados de los filtros de la última petición.

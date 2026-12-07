@@ -1,0 +1,51 @@
+<section class="shell wallet">
+  <header class="wallet-hero"><div><span class="section-eyebrow">TU ESPACIO PERSONAL</span><h1>Mis entradas</h1><p>Reserva, confirma tu compra simulada y consulta tus entradas digitales.</p></div><a class="button" routerLink="/eventos">Explorar eventos ↗</a></header>
+  <nav class="wallet-tabs" aria-label="Secciones de mis entradas">
+    <button type="button" [class.active]="tab() === 'entradas'" (click)="tab.set('entradas')">Entradas <span>{{ tickets().length }}</span></button>
+    <button type="button" [class.active]="tab() === 'reservas'" (click)="tab.set('reservas')">Reservas <span>{{ activeCount() }}</span></button>
+    <button type="button" [class.active]="tab() === 'compras'" (click)="tab.set('compras')">Compras <span>{{ purchases().length }}</span></button>
+  </nav>
+  @if (activeCount() && tab() !== 'reservas') { <div class="wallet-reminder"><span>Tienes {{ activeCount() }} reservas activas con tiempo limitado.</span><button class="button button--dark" type="button" (click)="tab.set('reservas')">Ver reservas</button></div> }
+  <div class="wallet-toolbar"><h2>{{ tab() === 'reservas' ? 'Tus reservas' : tab() === 'compras' ? 'Historial de compras' : 'Tus entradas digitales' }}</h2><button class="button button--ghost" type="button" (click)="load()" [disabled]="loading() || busy()">Actualizar</button></div>
+  @if (loading()) {<div class="status-panel" role="status">Cargando…</div>}
+  @else if (error()) {<div class="status-panel" role="alert">{{ error() }} <button class="button" type="button" (click)="load()">Reintentar</button></div>}
+  @else if (tab() === 'reservas') {
+    <div class="wallet-list">
+      @for (r of reservations(); track r.id) {
+        <article class="reservation" [class.highlight]="r.id === focusReservation">
+          <div><span class="section-eyebrow">RESERVA #{{ r.id }}</span><h3>{{ titles()[r.eventoId] || ('Evento #' + r.eventoId) }}</h3><p>{{ r.nombreTipoEntrada }}</p>@if (remaining(r) > 0) {<a [routerLink]="['/eventos',r.eventoId]">Ver evento</a>}<p>{{ r.cantidad }} × {{ euros(r.precioUnitario) }}</p><strong>{{ euros(r.importeTotal) }}</strong></div>
+          <div class="reservation-status"><span class="pill" [attr.data-state]="state(r)">{{ state(r) }}</span>
+            @if (remaining(r) > 0) { <strong class="timer" aria-label="Tiempo restante">{{ countdown(remaining(r)) }}</strong><small>Tiempo restante orientativo</small> }
+            <small>Vence {{ r.fechaExpiracion | date:'dd/MM/yyyy HH:mm:ss' }}</small></div>
+          @if (remaining(r) > 0) { <div class="reservation-actions"><button class="button" type="button" [disabled]="busy()" (click)="ask(r,'confirmar')">Confirmar compra</button><button class="button button--ghost" type="button" [disabled]="busy()" (click)="ask(r,'cancelar')">Cancelar reserva</button></div> }
+        </article>
+      } @empty { <div class="status-panel">Todavía no tienes reservas. <a routerLink="/eventos">Explora eventos.</a></div> }
+    </div>
+  } @else if (tab() === 'entradas') {
+    <div class="wallet-tickets">
+      @for (t of tickets(); track t.id) {
+        <article class="digital-ticket"><header><span>ENTRADA #{{ t.id }}</span><span class="pill" [attr.data-state]="t.estado">{{ t.estado }}</span></header><h3>{{ t.tituloEvento }}</h3><p>{{ t.nombreTipoEntrada }}</p><small>Compra #{{ t.compraId }}</small><div class="ticket-divider"></div><button type="button" class="button button--dark" (click)="selectedTicket.set(t)">Ver entrada</button></article>
+      } @empty { <div class="status-panel">Aún no tienes entradas. <a routerLink="/eventos">Encuentra tu próximo evento.</a></div> }
+    </div>
+  } @else {
+    @for (p of purchases(); track p.id) {
+      <article class="purchase"><div><span class="section-eyebrow">COMPRA #{{ p.id }}</span><h3>{{ p.entradas[0]?.tituloEvento || 'Compra de entradas' }}</h3><p>{{ p.fechaCompra | date:'dd/MM/yyyy HH:mm' }} · {{ p.entradas.length }} entradas</p></div><div><strong>{{ euros(p.importeTotal) }}</strong><span class="pill" data-state="CONFIRMADA">{{ p.estado }}</span></div></article>
+    } @empty { <div class="status-panel">Aún no hay compras.</div> }
+  }
+</section>
+@if (dialog(); as d) {
+  <dialog tfModal class="tf-dialog" aria-labelledby="buyer-confirm" (dismissed)="dialog.set(null)">
+    <h2 id="buyer-confirm">{{ d.action === 'confirmar' ? 'Confirmar compra simulada' : 'Cancelar reserva' }}</h2>
+    <p>{{ d.action === 'confirmar' ? 'Se emitirán las entradas a tu nombre. No se realizará ningún cargo real.' : 'Se liberarán las plazas. No puedes recuperar esta misma reserva.' }}</p>
+    <p>{{ d.reservation.cantidad }} entradas · <strong>{{ euros(d.reservation.importeTotal) }}</strong></p>
+    <div class="tf-dialog-actions"><button type="button" class="button button--ghost" autofocus (click)="dialog.set(null)">Volver</button><button type="button" class="button" [class.tf-danger]="d.action === 'cancelar'" (click)="execute()">{{ d.action === 'confirmar' ? 'Sí, confirmar compra' : 'Sí, cancelar reserva' }}</button></div>
+  </dialog>
+}
+@if (selectedTicket(); as t) {
+  <dialog tfModal class="tf-dialog" aria-labelledby="ticket-detail" (dismissed)="selectedTicket.set(null)">
+    <span class="section-eyebrow">ENTRADA DIGITAL #{{ t.id }}</span><h2 id="ticket-detail">{{ t.tituloEvento }}</h2><p>{{ t.nombreTipoEntrada }} · {{ t.estado }}</p>
+    @if (t.estado === 'VIGENTE' && t.codigo) {<p>Identificador de entrada (privado):</p><code class="private-code">{{ t.codigo }}</code><p class="body-muted">No compartas este código. La validación QR se incorporará en una fase posterior.</p>}
+    @else {<p>Esta entrada no dispone de código de acceso vigente.</p>}
+    <button type="button" class="button button--dark" autofocus (click)="selectedTicket.set(null)">Cerrar</button>
+  </dialog>
+}

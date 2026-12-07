@@ -1,3 +1,4 @@
+import { feedbackSignal } from '../../core/ui/feedback';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -22,7 +23,7 @@ export class AssignedEvents {
   readonly events = signal<EventItem[]>([]);
   readonly selected = signal<EventItem | null>(null);
   readonly loading = signal(true);
-  readonly error = signal('');
+  readonly error = feedbackSignal<string>('', 'error');
   readonly ordered = computed(() => [...this.events()].sort((a,b) => a.fechaInicio.localeCompare(b.fechaInicio)));
   constructor() { this.load(); }
   load() {

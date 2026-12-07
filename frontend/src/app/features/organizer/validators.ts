@@ -1,3 +1,5 @@
+import { ModalDirective } from '../../core/ui/modal.directive';
+import { feedbackSignal } from '../../core/ui/feedback';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -9,7 +11,7 @@ import type { NewValidator, ValidatorAccount } from '../../core/models/roles.mod
 
 @Component({
   selector: 'app-validators',
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [ModalDirective, DatePipe, ReactiveFormsModule],
   templateUrl: './validators.html',
   styleUrl: '../roles/roles.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,8 +24,8 @@ export class ValidatorsPage {
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly itemBusy = signal<number | null>(null);
-  readonly error = signal<string | null>(null);
-  readonly success = signal<string | null>(null);
+  readonly error = feedbackSignal<string | null>(null, 'error');
+  readonly success = feedbackSignal<string | null>(null, 'success');
   readonly fieldErrors = signal<ValidationErrors>({});
   readonly search = signal('');
   readonly archived = signal(false);
@@ -119,7 +121,8 @@ export class ValidatorsPage {
           this.oneTimeCode.set(recoverResult);
           this.copied.set(false);
         } else {
-          this.validators.update(xs => xs.map(x => x.id === result.id ? result : x));
+          const {codigoActivacion: _code, fechaExpiracionCodigo: _expiry, ...account} = result as NewValidator;
+        this.validators.update(xs => xs.map(x => x.id === result.id ? account : x));
           if (this.oneTimeCode()?.id === result.id) this.oneTimeCode.set(null);
         }
         this.confirmDeactivate.set(null);

@@ -1,3 +1,4 @@
+import { feedbackSignal } from '../../core/ui/feedback';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -24,8 +25,8 @@ export class Profile {
   readonly updating = signal(false);
   readonly updatingPassword = signal(false);
   readonly saved = signal(false);
-  readonly profileError = signal<string | null>(null);
-  readonly passwordError = signal<string | null>(null);
+  readonly profileError = feedbackSignal<string | null>(null, 'error');
+  readonly passwordError = feedbackSignal<string | null>(null, 'error');
   readonly fieldErrors = signal<ValidationErrors>({});
   private readonly initial = this.session.usuario();
   readonly profileForm = this.fb.nonNullable.group({

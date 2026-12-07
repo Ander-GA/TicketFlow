@@ -1,3 +1,4 @@
+import { feedbackSignal } from '../../core/ui/feedback';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -24,8 +25,8 @@ export class OrganizerRequestPage {
   readonly requests = signal<OrganizerRequest[]>([]);
   readonly busy = signal(false);
   readonly loading = signal(true);
-  readonly error = signal<string | null>(null);
-  readonly success = signal<string | null>(null);
+  readonly error = feedbackSignal<string | null>(null, 'error');
+  readonly success = feedbackSignal<string | null>(null, 'success');
   readonly pending = computed(() => this.requests().some(x => x.estado === 'PENDIENTE'));
   readonly form = this.fb.nonNullable.group({motivo: ['', [notBlank, Validators.maxLength(500)]]});
 

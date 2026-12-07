@@ -45,11 +45,11 @@
     </section></div>
   }
   @if (confirmDeactivate(); as member) {
-    <div class="dialog-backdrop"><section class="roles-dialog" role="dialog" aria-modal="true" aria-labelledby="deactivate-title"><h2 id="deactivate-title">¿{{ confirmAction() }} a {{ member.nombre }}?</h2><p>@switch (confirmAction()) {
+    <dialog tfModal class="tf-dialog" (dismissed)="itemBusy() === null && confirmDeactivate.set(null)" aria-labelledby="deactivate-title"><h2 id="deactivate-title">¿{{ confirmAction() }} a {{ member.nombre }}?</h2><p>@switch (confirmAction()) {
       @case ('suspender') { Se bloqueará su acceso y se revocarán sus sesiones; puede reactivarse con su contraseña habitual. }
       @case ('reactivar') { Podrá iniciar sesión de nuevo. Los tokens antiguos seguirán revocados. }
       @case ('archivar') { Se bloqueará su acceso y la cuenta desaparecerá del equipo habitual. Conservamos su historial. }
       @case ('recuperar') { Recibirá un código nuevo para establecer contraseña y activar la cuenta. }
-    }</p><div class="dialog-actions"><button type="button" class="button button--dark" [disabled]="itemBusy() !== null" (click)="deactivate()">{{ itemBusy() !== null ? 'Procesando…' : 'Confirmar' }}</button><button type="button" class="button button--ghost" [disabled]="itemBusy() !== null" (click)="confirmDeactivate.set(null)">Cancelar</button></div></section></div>
+    }</p>@if (error()) {<p class="roles-alert" role="alert">{{ error() }}</p>}<div class="dialog-actions"><button type="button" class="button button--dark" [disabled]="itemBusy() !== null" (click)="deactivate()">{{ itemBusy() !== null ? 'Procesando…' : 'Sí, ' + confirmAction() }}</button><button type="button" class="button button--ghost" autofocus [disabled]="itemBusy() !== null" (click)="confirmDeactivate.set(null)">Cancelar</button></div></dialog>
   }
 </section>

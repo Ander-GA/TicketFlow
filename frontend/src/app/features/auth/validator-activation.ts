@@ -1,3 +1,4 @@
+import { feedbackSignal } from '../../core/ui/feedback';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -20,7 +21,7 @@ export class ValidatorActivation {
   private readonly route = inject(ActivatedRoute);
   readonly loading = signal(false);
   readonly done = signal(false);
-  readonly error = signal<string | null>(null);
+  readonly error = feedbackSignal<string | null>(null, 'error');
   readonly form = this.fb.nonNullable.group({
     codigo: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9_-]{43}$/)]],
     passwordNueva: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],

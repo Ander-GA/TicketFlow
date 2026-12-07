@@ -1,3 +1,4 @@
+import { feedbackSignal } from '../../core/ui/feedback';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -23,8 +24,8 @@ export class VerifyEmail implements OnInit {
   readonly resendLoading = signal(false);
   readonly verified = signal(false);
   readonly resent = signal(false);
-  readonly error = signal<string | null>(null);
-  readonly resendError = signal<string | null>(null);
+  readonly error = feedbackSignal<string | null>(null, 'error');
+  readonly resendError = feedbackSignal<string | null>(null, 'error');
   readonly esRegistroReciente = this.route.snapshot.queryParamMap.has('nuevo');
   readonly emailForm = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],

@@ -1,5 +1,5 @@
 # TicketFlow · Frontend Angular
-
+1   `1
 El catálogo público permite buscar eventos por título o ubicación y consultar el detalle, las modalidades, los precios y la disponibilidad de entradas.
 
 Las cuentas permiten registrarse, verificar el correo, iniciar sesión, editar el perfil y cambiar la contraseña.
@@ -20,6 +20,7 @@ Arranca Spring Boot en el puerto 8080 desde la raíz. En PowerShell, configura l
 $env:TICKETFLOW_FRONTEND_URL = 'http://localhost:4200'
 .\mvnw.cmd spring-boot:run
 ```
+ng serve --proxy-config src/proxy.conf.json --open
 
 En Bash puedes usar `TICKETFLOW_FRONTEND_URL=http://localhost:4200 ./mvnw spring-boot:run`. En el modo de correo `consola`, Spring Boot escribe el enlace de verificación en el registro local.
 

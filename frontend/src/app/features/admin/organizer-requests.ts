@@ -1,3 +1,4 @@
+import { feedbackSignal } from '../../core/ui/feedback';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -22,7 +23,7 @@ export class OrganizerAdmin {
   private historyRequest?: Subscription;
   readonly requests = signal<OrganizerRequest[]>([]);
   readonly loading = signal(true);
-  readonly error = signal<string | null>(null);
+  readonly error = feedbackSignal<string | null>(null, 'error');
   readonly info = signal<string | null>(null);
   readonly search = signal('');
   readonly visible = computed(() => {
@@ -32,10 +33,10 @@ export class OrganizerAdmin {
   readonly selected = signal<OrganizerRequest | null>(null);
   readonly history = signal<OrganizerRequest[]>([]);
   readonly historyLoading = signal(false);
-  readonly historyError = signal<string | null>(null);
+  readonly historyError = feedbackSignal<string | null>(null, 'error');
   readonly action = signal<'aprobar' | 'rechazar' | null>(null);
   readonly busy = signal(false);
-  readonly actionError = signal<string | null>(null);
+  readonly actionError = feedbackSignal<string | null>(null, 'error');
   readonly rejectForm = this.fb.nonNullable.group({motivo: ['', [notBlank, Validators.maxLength(500)]]});
 
   constructor() { this.load(); }

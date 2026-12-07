@@ -33,3 +33,21 @@
 
 .footer-activation{display:inline-block;margin-top:.75rem;color:#e9bd68;font-size:.83rem;text-decoration:underline;text-underline-offset:3px;}
 @media(max-width:900px){.site-nav{flex-wrap:wrap;gap:.25rem 1rem;}.site-nav a{padding:.45rem 0;}}
+
+.mobile-nav{display:none}
+.toast-stack{position:fixed;top:1rem;right:1rem;z-index:1000;display:grid;gap:.6rem;width:min(380px,calc(100% - 2rem));pointer-events:none}
+.toast{pointer-events:auto;background:#fff;color:#182c3f;border:1px solid #b7d9c4;border-left:4px solid #237746;border-radius:.8rem;padding:.9rem;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.7rem;align-items:start;box-shadow:0 8px 30px #10192726}
+.toast-error{border-color:#eec5c5;border-left-color:#b52c2c}
+.toast-icon{border-radius:50%;background:#e3f3e8;color:#176a38;width:1.7rem;height:1.7rem;display:grid;place-items:center;font-weight:800}
+.toast-error .toast-icon{background:#fce9e9;color:#a11e1e}
+.toast strong{font-size:.83rem}.toast p{margin:.25rem 0 0;font-size:.86rem;overflow-wrap:anywhere}.toast button{border:0;background:none;font-size:1.45rem;color:inherit;cursor:pointer;min-height:36px;min-width:32px}
+@media(max-width:740px){
+  :host{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  .site-header__inner{min-height:56px;flex-wrap:nowrap;padding-block:.6rem}
+  .site-nav{display:none}.account-nav{margin-left:auto}
+  .mobile-nav{position:fixed;display:flex;justify-content:space-around;align-items:stretch;bottom:0;left:0;right:0;z-index:10;background:#101927;color:#fff;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -4px 20px #10192722}
+  .mobile-nav a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;color:#c8d0dd;font-size:.67rem;font-weight:700;min-height:65px;gap:3px;text-align:center}
+  .mobile-nav a span{font-size:1.35rem;line-height:1.1}.mobile-nav a.is-active{color:#f9bf4e}
+  .toast-stack{top:.5rem;right:.5rem;width:calc(100% - 1rem)}
+  .site-footer{margin-top:2rem;padding:1.5rem 0}.site-footer__aside{display:none}
+}

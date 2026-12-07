@@ -38,3 +38,14 @@ a { color: inherit; }
 @keyframes load { to { background-position: -220% 0; } }
 @media (max-width: 720px) { .shell { width: min(100% - 2rem, 1200px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* Native confirmations always appear above sticky and fixed navigation. */
+dialog.tf-dialog { border:1px solid #dbe1e8; border-radius:1rem; padding:1.4rem; max-width:min(92vw,480px); width:100%; max-height:85dvh; overflow:auto; background:#fff; color:#101927; box-shadow:0 20px 80px #0003; }
+dialog.tf-dialog::backdrop { background:#101927a6; }
+dialog.tf-dialog h2 { margin:0 0 .6rem; font-size:1.35rem; }
+dialog.tf-dialog p { line-height:1.5; }
+.tf-dialog-actions { display:flex; gap:.65rem; flex-wrap:wrap; justify-content:flex-end; margin-top:1.2rem; }
+.tf-danger { background:#a82424!important; color:#fff!important; border-color:#a82424!important; }
+input.ng-invalid.ng-touched,textarea.ng-invalid.ng-touched,select.ng-invalid.ng-touched,[aria-invalid="true"] { border-color:#b52c2c!important; outline-color:#b52c2c; }
+.tf-field-error { color:#a82424; font-size:.78rem; font-weight:600; margin-top:.25rem; }
+@media(max-width:740px){dialog.tf-dialog{margin:auto;max-width:calc(100% - 24px);width:100%;}.tf-dialog-actions .button{flex:1;min-height:44px}}
