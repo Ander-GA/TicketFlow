@@ -16,6 +16,9 @@ import jakarta.persistence.LockModeType;
 
 public interface SolicitudOrganizadorRepository extends JpaRepository<SolicitudOrganizador, Long> {
 
+    @EntityGraph(attributePaths = {"solicitante", "administrador"})
+    List<SolicitudOrganizador> findAllByOrderByFechaSolicitudDescIdDesc();
+
     boolean existsBySolicitanteIdAndEstado(Long solicitanteId, EstadoSolicitud estado);
 
     @EntityGraph(attributePaths = {"solicitante", "administrador"})

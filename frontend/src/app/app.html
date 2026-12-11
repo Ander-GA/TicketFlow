@@ -55,7 +55,10 @@
     </article>
   }
 </div>
-<main id="contenido"><router-outlet /></main>
+<main id="contenido">@for(n of transfers();track n.id){
+    <div class="shell transfer-notice" role="status"><div><strong>Has recibido una entrada</strong><p>{{n.evento}} · {{n.tipoEntrada}}</p></div><a class="button" routerLink="/mis-entradas">Ver entradas</a><button type="button" class="button button--ghost" (click)="acknowledge(n.id)">Marcar como leída</button></div>
+  }
+  <router-outlet /></main>
 @if (session.jwtRole() !== 'VALIDADOR') {
 <footer class="site-footer">
   <div class="shell site-footer__inner">

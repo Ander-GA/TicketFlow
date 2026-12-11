@@ -13,6 +13,7 @@ export class RolesService {
   myRequests() { return this.http.get<OrganizerRequest[]>(this.users); }
   apply(motivo: string) { return this.http.post<OrganizerRequest>(this.users, {motivo}); }
 
+  allRequests() { return this.http.get<OrganizerRequest[]>(this.admin, {params:{todas:true}}); }
   pending() { return this.http.get<OrganizerRequest[]>(this.admin); }
   history(userId: number) { return this.http.get<OrganizerRequest[]>(`${this.admin}/historial/${userId}`); }
   approve(id: number) { return this.http.patch<OrganizerRequest>(`${this.admin}/${id}/aprobar`, {}); }

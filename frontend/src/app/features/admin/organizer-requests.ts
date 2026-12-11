@@ -7,13 +7,13 @@ import type { Subscription } from 'rxjs';
 import { RolesService } from '../../core/services/roles.service';
 import { apiErrorMessage } from '../../core/models/api-errors';
 import { notBlank } from '../../core/models/field-validators';
-import type { OrganizerRequest } from '../../core/models/roles.model';
+import type { OrganizerRequest, RequestStatus } from '../../core/models/roles.model';
 
 @Component({
   selector: 'app-organizer-admin',
   imports: [DatePipe, DecimalPipe, ReactiveFormsModule],
   templateUrl: './organizer-requests.html',
-  styleUrl: '../roles/roles.scss',
+  styleUrls: ['../roles/roles.scss','./organizer-requests.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrganizerAdmin {
@@ -26,10 +26,23 @@ export class OrganizerAdmin {
   readonly error = feedbackSignal<string | null>(null, 'error');
   readonly info = signal<string | null>(null);
   readonly search = signal('');
+  readonly status = signal<RequestStatus|'TODAS'>('PENDIENTE');
+  readonly sort = signal('antiguas');
+  readonly from = signal('');
+  readonly to = signal('');
+  readonly counts = computed(()=>({TODAS:this.requests().length,PENDIENTE:this.requests().filter(x=>x.estado==='PENDIENTE').length,APROBADA:this.requests().filter(x=>x.estado==='APROBADA').length,RECHAZADA:this.requests().filter(x=>x.estado==='RECHAZADA').length}));
   readonly visible = computed(() => {
     const q = this.search().trim().toLocaleLowerCase();
-    return this.requests().filter(x => [x.nombreSolicitante, x.emailSolicitante, x.motivo].join(' ').toLocaleLowerCase().includes(q));
+    const localDate = (value:string) => {const d=new Date(value);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+    return this.requests().filter(x => (this.status()==='TODAS'||x.estado===this.status()) &&
+      [x.nombreSolicitante,x.emailSolicitante,x.motivo,x.nombreAdministrador,x.observacionResolucion].join(' ').toLocaleLowerCase().includes(q) &&
+      (!this.from()||localDate(x.fechaSolicitud)>=this.from()) && (!this.to()||localDate(x.fechaSolicitud)<=this.to()))
+      .sort((a,b)=>this.sort()==='nombre'?a.nombreSolicitante.localeCompare(b.nombreSolicitante,'es'):
+        this.sort()==='recientes'?Date.parse(b.fechaSolicitud)-Date.parse(a.fechaSolicitud)||b.id-a.id:
+        Date.parse(a.fechaSolicitud)-Date.parse(b.fechaSolicitud)||a.id-b.id);
   });
+  countFor(st:string){return this.counts()[st as keyof ReturnType<typeof this.counts>] ?? 0;}
+  clearFilters(){this.status.set('TODAS');this.search.set('');this.from.set('');this.to.set('');this.sort.set('antiguas');}
   readonly selected = signal<OrganizerRequest | null>(null);
   readonly history = signal<OrganizerRequest[]>([]);
   readonly historyLoading = signal(false);
@@ -44,7 +57,7 @@ export class OrganizerAdmin {
   load(): void {
     this.error.set(null);
     this.loading.set(true);
-    this.api.pending().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.allRequests().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: items => { this.requests.set(items); this.loading.set(false); },
       error: e => { this.error.set(apiErrorMessage(e)); this.loading.set(false); },
     });
@@ -81,7 +94,7 @@ export class OrganizerAdmin {
   resolve(): void {
     const item = this.selected();
     const action = this.action();
-    if (!item || !action || this.busy()) return;
+    if (!item || item.estado !== 'PENDIENTE' || !action || this.busy()) return;
     if (action === 'rechazar' && this.rejectForm.invalid) {
       this.rejectForm.markAllAsTouched();
       return;
@@ -93,7 +106,7 @@ export class OrganizerAdmin {
       : this.api.reject(item.id, this.rejectForm.controls.motivo.value.trim());
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: resolved => {
-        this.requests.update(items => items.filter(x => x.id !== resolved.id));
+        this.requests.update(items => items.map(x => x.id === resolved.id ? resolved : x));
         this.info.set(`Solicitud de ${resolved.nombreSolicitante} ${resolved.estado === 'APROBADA' ? 'aprobada' : 'rechazada'} correctamente.`);
         this.busy.set(false);
         this.close();

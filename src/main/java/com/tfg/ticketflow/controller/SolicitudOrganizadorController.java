@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.tfg.ticketflow.dto.usuario.SolicitudOrganizadorCreacionDTO;
@@ -51,9 +52,9 @@ public class SolicitudOrganizadorController {
 
     @GetMapping("/admin/solicitudes-organizador")
     public ResponseEntity<List<SolicitudOrganizadorRespuestaDTO>> pendientes(
-            Authentication autenticacion) {
+            @RequestParam(defaultValue = "false") boolean todas, Authentication autenticacion) {
 
-        return ResponseEntity.ok(solicitudService.obtenerPendientes(autenticacion.getName()));
+        return ResponseEntity.ok(todas ? solicitudService.obtenerTodas(autenticacion.getName()) : solicitudService.obtenerPendientes(autenticacion.getName()));
     }
 
     @GetMapping("/admin/solicitudes-organizador/historial/{solicitanteId}")

@@ -32,7 +32,7 @@ class EventoServiceTests {
     private final TipoEntradaRepository tiposEntrada = mock(TipoEntradaRepository.class);
     private final EventoService servicio = new EventoService(eventos, tiposEntrada,
             mock(ReservaRepository.class), mock(EntradaRepository.class),
-            mock(MovimientoEntradaRepository.class), Clock.systemDefaultZone());
+            mock(MovimientoEntradaRepository.class), mock(com.tfg.ticketflow.repository.PublicacionReventaRepository.class), Clock.systemDefaultZone());
     private final Usuario organizador = new Usuario();
     private final Evento evento = new Evento();
 

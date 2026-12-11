@@ -35,6 +35,7 @@ public class EventoService {
         private final ReservaRepository reservaRepository;
         private final EntradaRepository entradaRepository;
         private final MovimientoEntradaRepository movimientoEntradaRepository;
+        private final com.tfg.ticketflow.repository.PublicacionReventaRepository reventas;
         private final Clock clock;
 
         public EventoService(
@@ -43,6 +44,7 @@ public class EventoService {
                 ReservaRepository reservaRepository,
                 EntradaRepository entradaRepository,
                 MovimientoEntradaRepository movimientoEntradaRepository,
+                com.tfg.ticketflow.repository.PublicacionReventaRepository reventas,
                 Clock reservasClock) {
 
                 this.eventoRepository = eventoRepository;
@@ -50,6 +52,7 @@ public class EventoService {
                 this.reservaRepository = reservaRepository;
                 this.entradaRepository = entradaRepository;
                 this.movimientoEntradaRepository = movimientoEntradaRepository;
+                this.reventas = reventas;
                 this.clock = reservasClock;
         }
 
@@ -366,6 +369,7 @@ public class EventoService {
                         movimientoEntradaRepository.save(new MovimientoEntrada(
                                 entrada, TipoMovimiento.ANULACION, null, null, ahora));
                 }
+                reventas.cerrarEvento(id, com.tfg.ticketflow.entity.PublicacionReventa.Estado.ACTIVA, com.tfg.ticketflow.entity.PublicacionReventa.Estado.RETIRADA, ahora);
                 evento.setEstado(Evento.EstadoEvento.CANCELADO);
 
                 return eventoRepository.save(evento);
@@ -395,6 +399,7 @@ public class EventoService {
                         "El evento todavía no puede finalizarse.");
                 }
 
+                reventas.cerrarEvento(id, com.tfg.ticketflow.entity.PublicacionReventa.Estado.ACTIVA, com.tfg.ticketflow.entity.PublicacionReventa.Estado.RETIRADA, clock.instant());
                 evento.setEstado(Evento.EstadoEvento.FINALIZADO);
 
                 return eventoRepository.save(evento);

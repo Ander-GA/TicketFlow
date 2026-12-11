@@ -5,6 +5,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, forkJoin, map, of, switchMap } from 'rxjs';
 import { EventItem, TicketAvailability, TicketType, TicketWithAvailability } from '../../core/models/event.model';
 import { esFuturo, euros, fechaLarga, resumenError } from '../../core/models/event-format';
+import { ModalDirective } from '../../core/ui/modal.directive';
+import { ResaleGroup } from '../../core/models/buyer.model';
 import { BuyerService } from '../../core/services/buyer.service';
 import { SessionStore } from '../../core/auth/session.store';
 import { apiErrorMessage } from '../../core/models/api-errors';
@@ -13,7 +15,7 @@ import { EventsService } from '../../core/services/events.service';
 
 @Component({
   selector: 'app-event-detail',
-  imports: [RouterLink],
+  imports: [RouterLink, ModalDirective],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,6 +29,47 @@ export class EventDetail {
   private readonly feedback = inject(Feedback);
   readonly authenticated = this.session.authenticated;
   readonly canBuy = computed(() => ['COMPRADOR','ORGANIZADOR'].includes(this.session.jwtRole() ?? ''));
+  readonly tab = signal<'original'|'reventa'>('original');
+  readonly groups = signal<ResaleGroup[]>([]);
+  readonly marketError = signal('');
+  readonly typeFilter = signal('');
+  readonly priceFilter = signal('');
+  readonly resaleTypes = signal<{id:number;nombre:string}[]>([]);
+  readonly types = computed(()=>Array.from(new Map<number,string>([
+    ...this.modalidades().map(x=>[x.tipo.id,x.tipo.nombre] as [number,string]),
+    ...this.resaleTypes().map(x=>[x.id,x.nombre] as [number,string]),
+    ...this.groups().map(g=>[g.tipoEntradaId,g.nombreTipoEntrada] as [number,string]),
+  ]).entries()));
+  readonly minPrice = signal('');
+  readonly minQuantity = signal('1');
+  readonly resaleSort = signal('price-asc');
+  readonly filtered = computed(()=>this.groups().filter(g=>(!this.typeFilter()||String(g.tipoEntradaId)===this.typeFilter())&&
+    (!this.priceFilter()||g.precio<=Number(this.priceFilter()))&&(!this.minPrice()||g.precio>=Number(this.minPrice()))&&g.cantidad>=Number(this.minQuantity()||1))
+    .sort((a,b)=>this.resaleSort()==='price-desc'?b.precio-a.precio:this.resaleSort()==='quantity'?b.cantidad-a.cantidad||a.precio-b.precio:a.precio-b.precio));
+  clearResaleFilters(){this.typeFilter.set('');this.priceFilter.set('');this.minPrice.set('');this.minQuantity.set('1');this.resaleSort.set('price-asc');}
+  readonly resaleQuantities = signal<Record<string,number>>({});
+  readonly offer = signal<{reserva:number; tipo:number; precio:number}|null>(null);
+  readonly buyDialog = signal<ResaleGroup|null>(null);
+  readonly buying = signal(false);
+  groupKey(g:ResaleGroup){return g.tipoEntradaId+':'+g.precio;}
+  resaleQuantity(g:ResaleGroup){return Math.min(g.cantidad,this.resaleQuantities()[this.groupKey(g)]??1);}
+  changeResale(g:ResaleGroup,d:number){this.resaleQuantities.update(q=>({...q,[this.groupKey(g)]:Math.max(1,Math.min(10,g.cantidad,this.resaleQuantity(g)+d))}));}
+  loadMarket(){
+    const id=this.evento()?.id;if(!id)return;
+    this.marketError.set('');
+    this.buyer.resaleTypes(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:types=>{if(this.evento()?.id===id)this.resaleTypes.set(types);},error:()=>{}});
+    this.buyer.market(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:g=>{if(this.evento()?.id===id)this.groups.set(g);},error:e=>this.marketError.set(apiErrorMessage(e))});
+  }
+  continueOriginal(){const o=this.offer();this.offer.set(null);if(o)void this.router.navigate(['/mis-entradas'],{queryParams:{reserva:o.reserva}});}
+  seeResale(){const o=this.offer();if(!o)return;this.offer.set(null);this.tab.set('reventa');this.clearResaleFilters();this.typeFilter.set(String(o.tipo));this.priceFilter.set(String(o.precio));this.loadMarket();}
+  purchaseResale(){
+    const g=this.buyDialog(), e=this.evento();if(!g||!e||this.buying())return;
+    this.buying.set(true);
+    this.buyer.buyResale(e.id,g.tipoEntradaId,g.precio,this.resaleQuantity(g)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next:()=>{this.buying.set(false);this.buyDialog.set(null);this.feedback.show('success','Compra de reventa confirmada. Consulta tus entradas.');void this.router.navigate(['/mis-entradas']);},
+      error:err=>{this.buying.set(false);this.buyDialog.set(null);this.feedback.show('error',apiErrorMessage(err));this.loadMarket();}
+    });
+  }
   readonly reserving = signal<number | null>(null);
   readonly quantities = signal<Record<number, number>>({});
   quantity(id: number) { return this.quantities()[id] ?? 1; }
@@ -44,7 +87,12 @@ export class EventDetail {
     if (!this.canBuy() || quantity < 1 || quantity > this.maxQuantity(item)) return;
     this.reserving.set(item.tipo.id);
     this.buyer.reserve(event.id, item.tipo.id, quantity).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: r => { this.reserving.set(null); this.feedback.show('success', r.estado === 'ACTIVA' ? 'Reserva creada. Revisa el plazo antes de confirmar.' : 'Se ha recuperado la reserva original.'); void this.router.navigate(['/mis-entradas'], {queryParams: {reserva: r.id}}); },
+      next: r => { this.feedback.show('success','Reserva creada. Revisa el plazo antes de confirmar.');
+        this.buyer.market(event.id).pipe(catchError(()=>of([] as ResaleGroup[])),takeUntilDestroyed(this.destroyRef)).subscribe(groups=>{
+          this.reserving.set(null);this.groups.set(groups);
+          if(r.estado==='ACTIVA' && groups.some(g=>g.tipoEntradaId===item.tipo.id && g.precio<=r.precioUnitario))this.offer.set({reserva:r.id,tipo:item.tipo.id,precio:r.precioUnitario});
+          else void this.router.navigate(['/mis-entradas'],{queryParams:{reserva:r.id}});
+        }); },
       error: err => {
         this.reserving.set(null);
         this.feedback.show('error', apiErrorMessage(err) + ' Puedes reintentar o consultar Mis entradas.');
@@ -76,6 +124,8 @@ export class EventDetail {
         this.error.set(null);
         this.evento.set(null);
         this.modalidades.set([]);
+        this.resaleTypes.set([]);
+        this.groups.set([]);
         this.quantities.set({});
         if (!Number.isSafeInteger(id) || id <= 0) {
           this.error.set('Identificador de evento no válido.');
@@ -106,6 +156,7 @@ export class EventDetail {
         this.evento.set(evento);
         this.modalidades.set(modalidades);
         this.cargando.set(false);
+        this.tab.set('original');this.clearResaleFilters();this.loadMarket();
       },
     });
   }

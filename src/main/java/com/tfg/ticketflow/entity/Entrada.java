@@ -1,6 +1,8 @@
 package com.tfg.ticketflow.entity;
 
 import java.time.Instant;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -31,7 +33,7 @@ public class Entrada {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Identificador opaco para las operaciones futuras con QR.
+    // Credencial opaca del titular actual; se renueva al cambiar de propietario.
     @Column(nullable = false, unique = true, length = 36)
     private String codigo;
 
@@ -72,6 +74,20 @@ public class Entrada {
         this.fechaEmision = fechaEmision;
     }
 
+    public BigDecimal getPrecioOriginal() { return compra.getReserva().getPrecioUnitario(); }
+
+    // Mismo cálculo para informar al titular y validar la publicación.
+    public BigDecimal getPrecioMaximoReventa() {
+        BigDecimal original = getPrecioOriginal();
+        return switch (evento.getPoliticaPrecioReventa()) {
+            case PRECIO_ORIGINAL -> original;
+            case PORCENTAJE_MAXIMO -> original.multiply(BigDecimal.ONE.add(
+                    java.util.Optional.ofNullable(evento.getPorcentajeMaximoReventa())
+                            .orElse(BigDecimal.ZERO).movePointLeft(2))).setScale(2, RoundingMode.DOWN);
+            case SIN_LIMITE -> null;
+        };
+    }
+
     public Long getId() { return id; }
     public String getCodigo() { return codigo; }
     public Compra getCompra() { return compra; }
@@ -80,6 +96,11 @@ public class Entrada {
     public Usuario getPropietario() { return propietario; }
     public EstadoEntrada getEstado() { return estado; }
     public void setEstado(EstadoEntrada estado) { this.estado = estado; }
-    public void setPropietario(Usuario propietario) { this.propietario = propietario; }
+    public void setPropietario(Usuario propietario) {
+        if (!java.util.Objects.equals(this.propietario.getId(), propietario.getId())) {
+            this.codigo = UUID.randomUUID().toString();
+        }
+        this.propietario = propietario;
+    }
     public Instant getFechaEmision() { return fechaEmision; }
 }

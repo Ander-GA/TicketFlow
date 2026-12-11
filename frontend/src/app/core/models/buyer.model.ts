@@ -27,6 +27,11 @@ export interface DigitalTicket {
   propietarioId: number;
   estado: 'VIGENTE' | 'UTILIZADA' | 'ANULADA';
   fechaEmision: string;
+  precioOriginal: number;
+  precioMaximoReventa: number | null;
+  politicaPrecioReventa: 'PRECIO_ORIGINAL' | 'PORCENTAJE_MAXIMO' | 'SIN_LIMITE';
+  porcentajeMaximoReventa: number | null;
+  fechaLimiteReventa: string;
 }
 export interface Purchase {
   id: number;
@@ -43,3 +48,9 @@ export function remainingSeconds(r: Reservation, now: number): number {
 export function countdown(seconds: number): string {
   return Math.floor(seconds / 60).toString().padStart(2, '0') + ':' + (seconds % 60).toString().padStart(2, '0');
 }
+
+export interface TicketQr { imagen: string; }
+
+export interface ResaleGroup { tipoEntradaId:number; nombreTipoEntrada:string; precio:number; cantidad:number; }
+export interface OwnListing { id:number; entradaId:number; precio:number; }
+export interface TicketMovement { id:number; entradaId:number; evento:string; tipoEntrada:string; tipo:string; fecha:string; precio:number|null; }

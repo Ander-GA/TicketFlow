@@ -58,6 +58,10 @@ public class MovimientoEntrada {
     @JoinColumn(name = "validador_id")
     private Usuario validador;
 
+    private Instant notificacionLeida;
+
+    public void marcarLeida(Instant ahora) { if (notificacionLeida == null) notificacionLeida = ahora; }
+
     public MovimientoEntrada() {
     }
 

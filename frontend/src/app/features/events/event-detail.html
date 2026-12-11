@@ -63,7 +63,27 @@
         </div>
       </div>
       @if (canBuy()) { <p class="body-muted"><a routerLink="/mis-entradas">Consultar mis reservas y entradas</a></p> }
-      @if (modalidades().length === 0) {
+      <nav class="resale-tabs" aria-label="Tipo de venta"><button class="button" [class.button--dark]="tab()==='original'" (click)="tab.set('original')">Venta original</button><button class="button" [class.button--dark]="tab()==='reventa'" (click)="tab.set('reventa');loadMarket()">Reventa</button></nav>
+      @if (tab()==='reventa') {
+        <div class="resale-filter-panel">
+          <div class="resale-filter-heading"><div><strong>Encuentra tu entrada</strong><p>Compara precios y disponibilidad.</p></div><button class="button button--ghost" (click)="clearResaleFilters()">Limpiar filtros</button></div>
+          <div class="resale-filters">
+            <label>Tipo de entrada<select [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value)"><option value="">Todos los tipos</option>@for(t of types();track t[0]){<option [value]="t[0]">{{t[1]}}</option>}</select></label>
+            <label>Desde (€)<input type="number" min="0" step=".01" placeholder="0" [value]="minPrice()" (input)="minPrice.set($any($event.target).value)"></label>
+            <label>Hasta (€)<input type="number" min="0" step=".01" placeholder="Sin límite" [value]="priceFilter()" (input)="priceFilter.set($any($event.target).value)"></label>
+            <label>Entradas mínimas<select [value]="minQuantity()" (change)="minQuantity.set($any($event.target).value)">@for(n of [1,2,3,4,5,6,7,8,9,10];track n){<option [value]="n">{{n}}+</option>}</select></label>
+            <label>Ordenar<select [value]="resaleSort()" (change)="resaleSort.set($any($event.target).value)"><option value="price-asc">Menor precio</option><option value="price-desc">Mayor precio</option><option value="quantity">Más disponibilidad</option></select></label>
+          </div>
+          <div class="resale-filter-heading"><span>{{filtered().length}} de {{groups().length}} grupos</span><button class="button button--ghost" (click)="loadMarket()">Actualizar</button></div>
+        </div>
+        @if (marketError()) {<p role="alert">{{marketError()}}</p>}
+        @for(g of filtered();track groupKey(g)){
+          <article class="ticket-item resale-item"><div><h3>{{g.nombreTipoEntrada}}</h3><p>{{g.cantidad}} entradas disponibles</p></div><strong>{{euros(g.precio)}} / entrada</strong><div class="ticket-purchase"><div class="quantity"><button (click)="changeResale(g,-1)" [disabled]="resaleQuantity(g)<=1">−</button><strong>{{resaleQuantity(g)}}</strong><button (click)="changeResale(g,1)" [disabled]="resaleQuantity(g)>=g.cantidad||resaleQuantity(g)>=10">+</button></div>
+          @if(authenticated() && canBuy()){<button class="button" (click)="buyDialog.set(g)">Comprar · {{euros(g.precio*resaleQuantity(g))}}</button>}
+          @else if(!authenticated()){<a class="button" routerLink="/acceso">Iniciar sesión</a>}
+</div></article>
+        } @empty {<div class="status-panel">No hay reventas con estos filtros.</div>}
+      } @else if (modalidades().length === 0) {
         <div class="status-panel"><h2>No hay modalidades disponibles</h2><p>El organizador todavía no ha publicado tipos de entrada activos.</p></div>
       } @else {
         <div class="ticket-list">
@@ -98,3 +118,6 @@
     </section>
   }
 </section>
+
+@if(offer();as o){<dialog tfModal class="tf-dialog" (dismissed)="continueOriginal()"><h2>Hay entradas en reventa al mismo precio o inferior</h2><p>Tu reserva original ya está creada y conserva su plazo. Puedes revisar la reventa o continuar con la reserva.</p><div class="tf-dialog-actions"><button class="button button--ghost" (click)="continueOriginal()">Continuar con reserva</button><button class="button" (click)="seeResale()">Ver reventas</button></div></dialog>}
+@if(buyDialog();as g){<dialog tfModal class="tf-dialog" (dismissed)="!buying() && buyDialog.set(null)"><h2>Confirmar compra simulada</h2><p>{{resaleQuantity(g)}} × {{g.nombreTipoEntrada}} · {{euros(g.precio*resaleQuantity(g))}}</p><p>Se asignarán las entradas más antiguas de este grupo disponibles. Si tienes una reserva original, seguirá activa hasta que la canceles o caduque.</p><div class="tf-dialog-actions"><button class="button button--ghost" [disabled]="buying()" (click)="buyDialog.set(null)">Cancelar</button><button class="button" [disabled]="buying()" (click)="purchaseResale()">Confirmar</button></div></dialog>}

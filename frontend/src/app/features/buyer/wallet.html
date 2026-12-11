@@ -24,7 +24,7 @@
   } @else if (tab() === 'entradas') {
     <div class="wallet-tickets">
       @for (t of tickets(); track t.id) {
-        <article class="digital-ticket"><header><span>ENTRADA #{{ t.id }}</span><span class="pill" [attr.data-state]="t.estado">{{ t.estado }}</span></header><h3>{{ t.tituloEvento }}</h3><p>{{ t.nombreTipoEntrada }}</p><small>Compra #{{ t.compraId }}</small><div class="ticket-divider"></div><button type="button" class="button button--dark" (click)="selectedTicket.set(t)">Ver entrada</button></article>
+        <article class="digital-ticket"><header><span>ENTRADA #{{ t.id }}</span><span class="pill" [attr.data-state]="t.estado">{{ t.estado }}</span></header><h3>{{ t.tituloEvento }}</h3><p>{{ t.nombreTipoEntrada }}</p><small>Compra original #{{ t.compraId }}</small>@if(listing(t.id);as l){<span class="pill">En reventa · {{euros(l.precio)}}</span>}<div class="ticket-divider"></div><button type="button" class="button button--dark" (click)="openTicket(t)">Ver entrada</button></article>
       } @empty { <div class="status-panel">Aún no tienes entradas. <a routerLink="/eventos">Encuentra tu próximo evento.</a></div> }
     </div>
   } @else {
@@ -42,10 +42,44 @@
   </dialog>
 }
 @if (selectedTicket(); as t) {
-  <dialog tfModal class="tf-dialog" aria-labelledby="ticket-detail" (dismissed)="selectedTicket.set(null)">
+  <dialog tfModal class="tf-dialog" aria-labelledby="ticket-detail" (dismissed)="closeTicket()">
     <span class="section-eyebrow">ENTRADA DIGITAL #{{ t.id }}</span><h2 id="ticket-detail">{{ t.tituloEvento }}</h2><p>{{ t.nombreTipoEntrada }} · {{ t.estado }}</p>
-    @if (t.estado === 'VIGENTE' && t.codigo) {<p>Identificador de entrada (privado):</p><code class="private-code">{{ t.codigo }}</code><p class="body-muted">No compartas este código. La validación QR se incorporará en una fase posterior.</p>}
-    @else {<p>Esta entrada no dispone de código de acceso vigente.</p>}
-    <button type="button" class="button button--dark" autofocus (click)="selectedTicket.set(null)">Cerrar</button>
+    @if (t.estado === 'VIGENTE') {
+      <div class="qr-panel">
+        @if (qrImage()) {
+          <img [src]="qrImage()" width="280" height="280" alt="Código QR de acceso">
+          <p>Válido mientras seas titular y la entrada permita el acceso.</p>
+        } @else if (qrError()) {
+          <p role="alert">{{ qrError() }}</p>
+          <button type="button" class="button" (click)="openTicket(t)">Reintentar</button>
+        } @else { <p role="status">Generando código QR…</p> }
+        <p class="body-muted">Puedes guardar una captura para acceder sin conexión. No la compartas: solo se permite un acceso.</p>
+      </div>
+    } @else {<p>Esta entrada no dispone de código de acceso vigente.</p>}
+    @if(t.estado==='VIGENTE'){
+      @if(listing(t.id)){<p>Tu entrada está en reventa. El QR sigue disponible.</p>@if(verified()){<button class="button" (click)="askOperation(t,'precio')">Cambiar precio</button>}<button class="button button--ghost" (click)="askOperation(t,'retirar')">Retirar de reventa</button>}
+      @else if(verified()){<div class="tf-dialog-actions"><button class="button button--ghost" (click)="askOperation(t,'transferir')">Transferir</button><button class="button" (click)="askOperation(t,'publicar')">Publicar en reventa</button></div>}
+      @else {<p><a routerLink="/mi-cuenta" (click)="closeTicket()">Verifica tu correo</a> para transferir o revender.</p>}
+    }
+    <h3>Historial de entrada</h3>
+    @for(m of movementHistory();track m.id){<p>{{m.tipo}} · {{m.fecha | date:'dd/MM/yyyy HH:mm'}} @if(m.precio!==null){· {{euros(m.precio)}}}</p>}
+    <button type="button" class="button button--dark" autofocus (click)="closeTicket()">Cerrar</button>
   </dialog>
 }
+
+@if(operation();as d){<dialog tfModal class="tf-dialog" (dismissed)="!busy() && operation.set(null)"><h2>{{d.kind==='transferir'?'Transferir entrada':d.kind==='publicar'?'Publicar en reventa':d.kind==='precio'?'Cambiar precio':'Retirar publicación'}}</h2><p>{{d.ticket.tituloEvento}} · {{d.ticket.nombreTipoEntrada}}</p>
+@if(d.kind==='transferir'){<label>Correo del destinatario<input type="email" [value]="operationValue()" (input)="operationValue.set($any($event.target).value)"></label><p>El cambio de titularidad es inmediato e invalida tu QR.</p>}
+@if(d.kind==='publicar'||d.kind==='precio'){
+  <div class="resale-policy"><strong>Política de reventa del evento</strong>
+    <p>Precio original: {{euros(d.ticket.precioOriginal)}}</p>
+    @if(d.ticket.politicaPrecioReventa==='PRECIO_ORIGINAL'){<p>El precio no puede superar el precio original.</p>}
+    @else if(d.ticket.politicaPrecioReventa==='PORCENTAJE_MAXIMO'){<p>Incremento máximo sobre el precio original: {{d.ticket.porcentajeMaximoReventa}} %.</p>}
+    @else {<p>Precio libre, sin límite fijado por el organizador.</p>}
+    @if(d.ticket.precioMaximoReventa!==null){<strong>Precio máximo: {{euros(d.ticket.precioMaximoReventa)}}</strong>}
+    <p>Fecha límite: {{d.ticket.fechaLimiteReventa | date:'dd/MM/yyyy HH:mm'}}</p>
+  </div>
+  <label>Precio (€)<input type="number" min="0" [attr.max]="d.ticket.precioMaximoReventa" step=".01" [value]="operationValue()" (input)="operationValue.set($any($event.target).value)"></label>
+  @if(operationValue() && operationPriceError()){<p role="alert" class="tf-field-error">{{operationPriceError()}}</p>}
+  <p>El QR sigue válido hasta que se venda o se utilice la entrada.</p>
+}
+<div class="tf-dialog-actions"><button class="button button--ghost" [disabled]="busy()" (click)="operation.set(null)">Cancelar</button><button class="button" [disabled]="busy() || !!operationPriceError()" (click)="executeOperation()">Confirmar</button></div></dialog>}

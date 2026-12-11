@@ -33,6 +33,13 @@ describe('RolesService', () => {
     history.flush([]);
   });
 
+  it('consulta también las solicitudes resueltas mediante el filtro todas', () => {
+    api.allRequests().subscribe(items=>expect(items.length).toBe(2));
+    const req=http.expectOne('/api/v1/admin/solicitudes-organizador?todas=true');
+    expect(req.request.method).toBe('GET');
+    req.flush([{id:1,estado:'APROBADA'},{id:2,estado:'RECHAZADA'}]);
+  });
+
   it('envía el rechazo al endpoint correcto con su motivo obligatorio', () => {
     api.reject(3, 'Información insuficiente').subscribe();
     const request = http.expectOne('/api/v1/admin/solicitudes-organizador/3/rechazar');

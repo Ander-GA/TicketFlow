@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, effect, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { BuyerService } from './core/services/buyer.service';
+import { TicketMovement } from './core/models/buyer.model';
 import { Feedback } from './core/ui/feedback';
 import { SessionStore } from './core/auth/session.store';
 
@@ -16,6 +18,21 @@ export class App {
   readonly session = inject(SessionStore);
   readonly feedback = inject(Feedback);
   readonly canBuy = () => ['COMPRADOR', 'ORGANIZADOR'].includes(this.session.jwtRole() ?? '');
+  private readonly buyer = inject(BuyerService);
+  readonly transfers = signal<TicketMovement[]>([]);
+  constructor(){
+    effect(onCleanup=>{
+      const token=this.session.token();const role=this.session.jwtRole();
+      this.transfers.set([]);
+      if(token && (role==='COMPRADOR'||role==='ORGANIZADOR')){
+        const sub=this.buyer.notifications().subscribe({next:xs=>this.transfers.set(xs),error:()=>{}});
+        onCleanup(()=>sub.unsubscribe());
+      }
+    });
+  }
+  acknowledge(id:number){
+    this.buyer.readNotification(id).subscribe({next:()=>this.transfers.update(xs=>xs.filter(x=>x.id!==id)),error:()=>this.feedback.show('error','No se pudo marcar la notificación.')});
+  }
   readonly year = new Date().getFullYear();
 
   invalidSubmit(event: Event): void {

@@ -59,6 +59,7 @@ abstract class ApiTestSupport {
     void limpiarBaseDePruebas() {
         asignacionesValidadores.deleteAllInBatch();
         solicitudesOrganizador.deleteAllInBatch();
+        jdbc.update("DELETE FROM publicaciones_reventa");
         movimientosEntrada.deleteAllInBatch();
         entradas.deleteAllInBatch();
         compras.deleteAllInBatch();

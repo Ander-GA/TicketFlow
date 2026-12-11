@@ -16,6 +16,8 @@
         <div class="roles-notice roles-notice--ok"><strong>Ya eres organizador</strong><p>Tu cuenta está aprobada. Aquí puedes consultar el historial de tus solicitudes.</p><a routerLink="/mi-cuenta" class="button button--dark">Volver a mi cuenta</a></div>
       } @else if (pending()) {
         <div class="roles-notice"><strong>Solicitud en revisión</strong><p>Ya tienes una solicitud pendiente. Solo es posible mantener una solicitud abierta a la vez.</p></div>
+      } @else if (!session.usuario()?.emailVerificado) {
+        <div class="roles-notice"><strong>Verifica tu correo electrónico</strong><p>Necesitas confirmar tu correo antes de solicitar el rol de organizador.</p><a routerLink="/mi-cuenta" class="button button--dark">Ir a mi cuenta</a></div>
       } @else {
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <label for="motivo" class="roles-label">Motivo de la solicitud</label>

@@ -37,9 +37,25 @@ class SolicitudesOrganizadorApiTests extends ApiTestSupport {
 
         @Autowired SolicitudOrganizadorService servicio;
 
+        private Usuario compradorVerificado() {
+                Usuario usuario = guardarUsuario(EMAIL_COMPRADOR, Usuario.Rol.COMPRADOR);
+                usuario.setEmailVerificado(true);
+                return usuarios.save(usuario);
+        }
+
+        @Test
+        void compradorSinVerificarNoPuedeSolicitar() throws Exception {
+                guardarUsuario(EMAIL_COMPRADOR, Usuario.Rol.COMPRADOR);
+                String token = iniciarSesion(EMAIL_COMPRADOR, PASSWORD);
+                mvc.perform(post(SOLICITUDES).header(AUTHORIZATION, token)
+                        .contentType(APPLICATION_JSON).content(datosMotivo(MOTIVO)))
+                        .andExpect(status().isConflict());
+                assertThat(solicitudesOrganizador.count()).isZero();
+        }
+
         @Test
         void compradorSolicitaYConsultaYNoPuedeDuplicarPendiente() throws Exception {
-                Usuario comprador = guardarUsuario(EMAIL_COMPRADOR, Usuario.Rol.COMPRADOR);
+                Usuario comprador = compradorVerificado();
                 String token = iniciarSesion(EMAIL_COMPRADOR, PASSWORD);
 
                 mvc.perform(post(SOLICITUDES)
@@ -90,7 +106,7 @@ class SolicitudesOrganizadorApiTests extends ApiTestSupport {
                                 .content(datosMotivo(MOTIVO)))
                         .andExpect(status().isForbidden());
 
-                guardarUsuario(EMAIL_COMPRADOR, Usuario.Rol.COMPRADOR);
+                compradorVerificado();
                 String tokenComprador = iniciarSesion(EMAIL_COMPRADOR, PASSWORD);
                 mvc.perform(get(ADMIN).header(AUTHORIZATION, tokenComprador))
                         .andExpect(status().isForbidden());
@@ -100,7 +116,7 @@ class SolicitudesOrganizadorApiTests extends ApiTestSupport {
 
         @Test
         void adminApruebaYElCompradorObtieneRolSoloTrasNuevoLogin() throws Exception {
-                Usuario comprador = guardarUsuario(EMAIL_COMPRADOR, Usuario.Rol.COMPRADOR);
+                Usuario comprador = compradorVerificado();
                 guardarUsuario(EMAIL_ADMIN, Usuario.Rol.ADMIN);
 
                 String tokenComprador = iniciarSesion(EMAIL_COMPRADOR, PASSWORD);
@@ -137,11 +153,14 @@ class SolicitudesOrganizadorApiTests extends ApiTestSupport {
                 mvc.perform(get(ADMIN).header(AUTHORIZATION, tokenAdmin))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.length()").value(0));
+                mvc.perform(get(ADMIN).param("todas", "true").header(AUTHORIZATION, tokenAdmin))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$[0].estado").value("APROBADA"));
         }
 
         @Test
         void adminRechazaConMotivoYPermiteVolverASolicitar() throws Exception {
-                guardarUsuario(EMAIL_COMPRADOR, Usuario.Rol.COMPRADOR);
+                compradorVerificado();
                 guardarUsuario(EMAIL_ADMIN, Usuario.Rol.ADMIN);
                 String tokenComprador = iniciarSesion(EMAIL_COMPRADOR, PASSWORD);
                 String tokenAdmin = iniciarSesion(EMAIL_ADMIN, PASSWORD);
@@ -180,7 +199,7 @@ class SolicitudesOrganizadorApiTests extends ApiTestSupport {
 
         @Test
         void unaSolicitudResueltaNoPuedeResolverseOtraVez() throws Exception {
-                guardarUsuario(EMAIL_COMPRADOR, Usuario.Rol.COMPRADOR);
+                compradorVerificado();
                 guardarUsuario(EMAIL_ADMIN, Usuario.Rol.ADMIN);
                 String tokenComprador = iniciarSesion(EMAIL_COMPRADOR, PASSWORD);
                 String tokenAdmin = iniciarSesion(EMAIL_ADMIN, PASSWORD);
@@ -205,7 +224,7 @@ class SolicitudesOrganizadorApiTests extends ApiTestSupport {
 
         @Test
         void noPermiteSolicitudesSinMotivoNiAdministradoresAjeno() throws Exception {
-                guardarUsuario(EMAIL_COMPRADOR, Usuario.Rol.COMPRADOR);
+                compradorVerificado();
                 String token = iniciarSesion(EMAIL_COMPRADOR, PASSWORD);
 
                 mvc.perform(post(SOLICITUDES)
@@ -226,7 +245,7 @@ class SolicitudesOrganizadorApiTests extends ApiTestSupport {
 
         @Test
         void dosSolicitudesSimultaneasSoloCreanUnaPendiente() throws Exception {
-                guardarUsuario(EMAIL_COMPRADOR, Usuario.Rol.COMPRADOR);
+                compradorVerificado();
 
                 ExecutorService ejecutor = Executors.newFixedThreadPool(2);
                 CountDownLatch listos = new CountDownLatch(2);
@@ -263,7 +282,7 @@ class SolicitudesOrganizadorApiTests extends ApiTestSupport {
 
         @Test
         void dosAdministradoresNoPuedenResolverLaMismaSolicitud() throws Exception {
-                guardarUsuario(EMAIL_COMPRADOR, Usuario.Rol.COMPRADOR);
+                compradorVerificado();
                 guardarUsuario(EMAIL_ADMIN, Usuario.Rol.ADMIN);
                 guardarUsuario("otro-admin@example.test", Usuario.Rol.ADMIN);
                 String tokenComprador = iniciarSesion(EMAIL_COMPRADOR, PASSWORD);

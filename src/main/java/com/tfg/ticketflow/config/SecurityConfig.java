@@ -163,13 +163,18 @@ public class SecurityConfig {
                         "/api/v1/reservas", "/api/v1/reservas/**"
                 ).hasAnyRole("COMPRADOR", "ORGANIZADOR")
 
+                .requestMatchers(HttpMethod.GET, "/api/v1/eventos/*/reventas", "/api/v1/eventos/*/reventas/tipos").permitAll()
+                .requestMatchers("/api/v1/entradas/*/transferir", "/api/v1/entradas/*/reventa",
+                        "/api/v1/eventos/*/reventas/comprar", "/api/v1/reventas/mias",
+                        "/api/v1/entradas/*/historial", "/api/v1/entradas/notificaciones",
+                        "/api/v1/entradas/notificaciones/*/leer").hasAnyRole("COMPRADOR", "ORGANIZADOR")
                 // Compra simulada y consulta de entradas propias.
                 .requestMatchers(
                         HttpMethod.POST, "/api/v1/compras"
                 ).hasAnyRole("COMPRADOR", "ORGANIZADOR")
                 .requestMatchers(
                         HttpMethod.GET,
-                        "/api/v1/compras/mis-compras", "/api/v1/entradas/mis-entradas"
+                        "/api/v1/compras/mis-compras", "/api/v1/entradas/mis-entradas", "/api/v1/entradas/*/qr"
                 ).hasAnyRole("COMPRADOR", "ORGANIZADOR")
 
                 // Perfil propio

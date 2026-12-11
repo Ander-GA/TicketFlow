@@ -9,7 +9,7 @@ describe('App', () => {
   it('muestra la navegación principal de TicketFlow', async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();

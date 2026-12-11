@@ -45,7 +45,7 @@ export class OrganizerRequestPage {
     this.error.set(null);
     this.success.set(null);
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
-    if (this.busy() || this.pending()) return;
+    if (this.busy() || this.pending() || !this.session.usuario()?.emailVerificado) return;
     this.busy.set(true);
     this.api.apply(this.form.controls.motivo.value.trim())
       .pipe(takeUntilDestroyed(this.destroyRef))

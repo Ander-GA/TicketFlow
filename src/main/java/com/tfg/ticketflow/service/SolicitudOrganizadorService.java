@@ -43,6 +43,10 @@ public class SolicitudOrganizadorService {
             throw new ConflictoNegocioException("Solo un comprador activo puede presentar la solicitud.");
         }
 
+        if (!Boolean.TRUE.equals(comprador.getEmailVerificado())) {
+            throw new ConflictoNegocioException("Debes verificar tu correo electrónico antes de solicitar el rol de organizador.");
+        }
+
         if (solicitudRepository.existsBySolicitanteIdAndEstado(
                 comprador.getId(), EstadoSolicitud.PENDIENTE)) {
             throw new ConflictoNegocioException("Ya tienes una solicitud pendiente de resolución.");
@@ -74,6 +78,12 @@ public class SolicitudOrganizadorService {
 
         return solicitudRepository.findByEstadoOrderByFechaSolicitudAscIdAsc(EstadoSolicitud.PENDIENTE)
                 .stream().map(SolicitudOrganizadorRespuestaDTO::new).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SolicitudOrganizadorRespuestaDTO> obtenerTodas(String emailAdministrador) {
+        comprobarAdministrador(emailAdministrador);
+        return solicitudRepository.findAllByOrderByFechaSolicitudDescIdDesc().stream().map(SolicitudOrganizadorRespuestaDTO::new).toList();
     }
 
     @Transactional(readOnly = true)

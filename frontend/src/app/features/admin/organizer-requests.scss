@@ -1,0 +1,11 @@
+.admin-filter-panel{background:white;border:1px solid var(--color-border);border-radius:1rem;padding:1.1rem;margin:1.2rem 0;display:grid;gap:1rem}
+.admin-status-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.admin-status-tabs button{border:1px solid var(--color-border);border-radius:.7rem;background:#f4f6f7;color:var(--color-ink);padding:.7rem .4rem;font-weight:700;min-width:0}
+.admin-status-tabs button.active{background:#142238;color:white;border-color:#142238}
+.admin-status-tabs strong{display:inline-block;margin-left:.2rem;padding:.1rem .4rem;border-radius:.5rem;background:#f9bd4b;color:#142238}
+.admin-filter-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:.7rem}
+.admin-filter-grid label{display:grid;gap:.3rem;min-width:0;font-size:.85rem;font-weight:700}
+.admin-filter-grid input,.admin-filter-grid select{width:100%;min-width:0;padding:.65rem;border:1px solid var(--color-border);border-radius:.5rem;background:white;font:inherit}
+.admin-filter-footer{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;font-size:.85rem;color:var(--color-muted)}
+.admin-filter-footer span{flex:1}
+@media(max-width:740px){.admin-status-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-filter-grid label:first-child{grid-column:1/-1}.admin-filter-footer span{flex-basis:100%}.admin-filter-footer button{flex:1}}
