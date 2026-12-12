@@ -6,12 +6,12 @@
   <div class="roles-layout roles-layout--team">
     <article class="roles-card">
       <div class="roles-card__heading"><span class="section-eyebrow">PERSONAL</span><h2>Validadores registrados</h2><p>El acceso de cada validador está limitado a tu organización. Asigna personas a cada evento desde Mis eventos.</p></div>
-      <div class="dialog-actions"><button class="button" type="button" [class.button--ghost]="archived()" (click)="archived.set(false)">Equipo</button><button class="button" type="button" [class.button--ghost]="!archived()" (click)="archived.set(true)">Archivados</button></div><label class="roles-search"><span>Buscar por nombre o correo</span><input type="search" [value]="search()" (input)="search.set($any($event.target).value)" placeholder="Buscar miembro"></label>
+      <div class="tf-list-filters"><label>Estado<select [value]="status()" (change)="status.set($any($event.target).value);page.reset()"><option value="EQUIPO">Equipo (sin archivados)</option><option value="ACTIVO">Activos</option><option value="PENDIENTE">Pendientes</option><option value="SUSPENDIDO">Suspendidos</option><option value="ARCHIVADO">Archivados</option><option value="TODOS">Todos</option></select></label></div><label class="roles-search"><span>Buscar por nombre o correo</span><input type="search" [value]="search()" (input)="search.set($any($event.target).value);page.reset()" placeholder="Buscar miembro"></label>
       @if (loading()) { <div class="status-panel status-panel--loading" aria-label="Cargando miembros"></div> }
       @else if (!filtered().length) { <div class="roles-empty"><strong>{{ search() ? 'Sin coincidencias' : 'Todavía no tienes validadores' }}</strong><p>{{ search() ? 'Prueba con otra búsqueda.' : 'Añade tu primer validador con el formulario.' }}</p></div> }
       @else {
         <div class="staff-list">
-          @for (member of filtered(); track member.id) {
+          @for (member of page.visible(); track member.id) {
             <div class="staff-row"><div class="staff-avatar" aria-hidden="true">{{ member.nombre[0].toUpperCase() }}</div><div class="staff-info"><strong>{{ member.nombre }} {{ member.apellidos }}</strong><span>{{ member.email }}</span><small>Alta {{ member.fechaRegistro | date:'dd/MM/yyyy' }}</small></div>
               <div class="staff-actions"><span class="role-tag" [class.role-tag--ok]="member.activo" [class.role-tag--bad]="!member.activo">{{ labels[member.estado] }}</span>
               @if (member.estado === "PENDIENTE") { <button type="button" class="text-action" [disabled]="itemBusy() !== null" (click)="regenerate(member)">{{ itemBusy() === member.id ? 'Procesando…' : 'Nuevo código' }}</button> }
@@ -23,6 +23,7 @@
           }
         </div>
       }
+      <tf-list-page [total]="filtered().length" [page]="page.page()" [pages]="page.pages()" [size]="page.size" (move)="page.go($event)"/>
     </article>
     <aside class="roles-card">
       <div class="roles-card__heading"><span class="section-eyebrow">AMPLÍA TU EQUIPO</span><h2>Nuevo validador</h2><p>La contraseña la establecerá la persona al activar su cuenta.</p></div>

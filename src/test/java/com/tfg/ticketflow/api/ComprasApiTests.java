@@ -301,6 +301,125 @@ class ComprasApiTests extends ApiTestSupport {
         assertThat(movimientosEntrada.findAll().stream().filter(m->m.getTipo()==TipoMovimiento.REVENTA).count()).isEqualTo(1);
     }
 
+    private Usuario validadorAsignado(Long eventoId, String email) {
+        Usuario organizador = usuarios.findByEmail(ORGANIZADOR).orElseThrow();
+        Usuario v = new Usuario("Validador", "Pruebas", email, passwordEncoder.encode(PASSWORD), Usuario.Rol.VALIDADOR, null);
+        v.setOrganizadorResponsable(organizador);
+        v.setEstadoValidador(Usuario.EstadoValidador.ACTIVO);
+        v = usuarios.save(v);
+        asignacionesValidadores.save(new com.tfg.ticketflow.entity.AsignacionValidador(eventos.findById(eventoId).orElseThrow(), v));
+        return v;
+    }
+
+    private org.springframework.test.web.servlet.ResultActions validar(Long eventoId, String token, String codigo) throws Exception {
+        return mvc.perform(post("/api/v1/validador/eventos/" + eventoId + "/validar")
+                .header(AUTHORIZATION, token).contentType(APPLICATION_JSON)
+                .content(json.writeValueAsBytes(Map.of("codigo", codigo))));
+    }
+
+    @Test
+    void validacionAntesDelInicioRetiraReventaYRegistraUnaSolaVez() throws Exception {
+        var datos = prepararEvento(5);
+        var comprador = usuarios.findByEmail(COMPRADOR).orElseThrow();
+        comprador.setEmailVerificado(true); usuarios.save(comprador);
+        var v = validadorAsignado(datos.eventoId(), "val-qr@example.test");
+        String tc = iniciarSesion(COMPRADOR, PASSWORD), tv = iniciarSesion(v.getEmail(), PASSWORD);
+        long id = confirmar(tc, crearReserva(tc, datos.eventoId(), datos.tipoId(), 1, "clave-validacion-123456"))
+                .get("entradas").get(0).get("id").longValue();
+        String codigo = "TF2:" + entradas.findById(id).orElseThrow().getCodigo();
+        mvc.perform(post("/api/v1/entradas/" + id + "/reventa").header(AUTHORIZATION, tc)
+                .contentType(APPLICATION_JSON).content("{\"precio\":10}")).andExpect(status().isOk());
+        validar(datos.eventoId(), tc, codigo).andExpect(status().isForbidden());
+        validar(datos.eventoId(), tv, "https://example.test/").andExpect(status().isBadRequest());
+        int lado = com.tfg.ticketflow.service.LectorQrService.LADO;
+        var matrix = new com.google.zxing.qrcode.QRCodeWriter().encode(codigo,
+                com.google.zxing.BarcodeFormat.QR_CODE, lado, lado);
+        byte[] pixeles = new byte[lado * lado];
+        for (int y=0; y<lado; y++) for (int x=0; x<lado; x++)
+            pixeles[y*lado+x] = (byte)(matrix.get(x,y) ? 0 : 255);
+        mvc.perform(post("/api/v1/validador/eventos/" + datos.eventoId() + "/escanear")
+                .header(AUTHORIZATION, tv).contentType("application/octet-stream").content(pixeles))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.tipoEntrada").value("General"))
+                .andExpect(jsonPath("$.nombreTitular").value("Usuario De pruebas"));
+        validar(datos.eventoId(), tv, codigo).andExpect(status().isConflict());
+        assertThat(entradas.findById(id).orElseThrow().getEstado()).isEqualTo(EstadoEntrada.UTILIZADA);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM publicaciones_reventa WHERE estado='ACTIVA'", Integer.class)).isZero();
+        assertThat(movimientosEntrada.findAll().stream().filter(m -> m.getTipo() == TipoMovimiento.VALIDACION).count()).isEqualTo(1);
+        mvc.perform(get("/api/v1/entradas/" + id + "/qr").header(AUTHORIZATION, tc)).andExpect(status().isConflict());
+    }
+
+    @Test
+    void noValidaQrAnteriorNiEventosNoAsignados() throws Exception {
+        var datos = prepararEvento(5);
+        var comprador = usuarios.findByEmail(COMPRADOR).orElseThrow();
+        comprador.setEmailVerificado(true); usuarios.save(comprador);
+        var receptor = guardarUsuario("receptor-validacion@example.test", Usuario.Rol.COMPRADOR);
+        receptor.setNombre("Nuevo titular"); usuarios.save(receptor);
+        var v = validadorAsignado(datos.eventoId(), "val-transfer@example.test");
+        String tc = iniciarSesion(COMPRADOR, PASSWORD), tv = iniciarSesion(v.getEmail(), PASSWORD);
+        long id = confirmar(tc, crearReserva(tc, datos.eventoId(), datos.tipoId(), 1, "clave-validacion-transfer-123456"))
+                .get("entradas").get(0).get("id").longValue();
+        String antiguo = "TF2:" + entradas.findById(id).orElseThrow().getCodigo();
+        var e = guardarEvento(usuarios.findByEmail(ORGANIZADOR).orElseThrow(), "Sin asignar", "Bilbao",
+                Evento.EstadoEvento.PUBLICADO, LocalDateTime.of(2027,3,14,20,0), null, 50);
+        validar(e.getId(), tv, antiguo).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/entradas/" + id + "/transferir").header(AUTHORIZATION, tc)
+                .contentType(APPLICATION_JSON).content(json.writeValueAsBytes(Map.of("email", receptor.getEmail()))))
+                .andExpect(status().isOk());
+        validar(datos.eventoId(), tv, antiguo).andExpect(status().isNotFound());
+        String nuevo = "TF2:" + entradas.findById(id).orElseThrow().getCodigo();
+        validar(datos.eventoId(), tv, nuevo).andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombreTitular").value("Nuevo titular De pruebas"));
+    }
+
+    @Test
+    void dosValidadoresConcurrentesSoloUnoPermiteAcceso() throws Exception {
+        var datos = prepararEvento(5);
+        var v1 = validadorAsignado(datos.eventoId(), "val-uno@example.test");
+        var v2 = validadorAsignado(datos.eventoId(), "val-dos@example.test");
+        String tc = iniciarSesion(COMPRADOR, PASSWORD), t1 = iniciarSesion(v1.getEmail(), PASSWORD), t2 = iniciarSesion(v2.getEmail(), PASSWORD);
+        long id = confirmar(tc, crearReserva(tc, datos.eventoId(), datos.tipoId(), 1, "clave-validacion-concurrente-123456"))
+                .get("entradas").get(0).get("id").longValue();
+        String codigo = "TF2:" + entradas.findById(id).orElseThrow().getCodigo();
+        var inicio = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var a = executor.submit(() -> { inicio.await(); return validar(datos.eventoId(), t1, codigo).andReturn().getResponse().getStatus(); });
+            var b = executor.submit(() -> { inicio.await(); return validar(datos.eventoId(), t2, codigo).andReturn().getResponse().getStatus(); });
+            inicio.countDown();
+            assertThat(java.util.List.of(a.get(10, TimeUnit.SECONDS), b.get(10, TimeUnit.SECONDS))).containsExactlyInAnyOrder(200,409);
+        }
+        assertThat(movimientosEntrada.findAll().stream().filter(m -> m.getTipo() == TipoMovimiento.VALIDACION).count()).isEqualTo(1);
+    }
+
+    @Test
+    void reventaYValidacionConcurrentesNoPuedenGanarAmbas() throws Exception {
+        var datos = prepararEvento(5);
+        var vendedor = usuarios.findByEmail(COMPRADOR).orElseThrow();
+        vendedor.setEmailVerificado(true); usuarios.save(vendedor);
+        var comprador = guardarUsuario("compra-carrera@example.test", Usuario.Rol.COMPRADOR);
+        var v = validadorAsignado(datos.eventoId(), "val-carrera@example.test");
+        String tv = iniciarSesion(COMPRADOR, PASSWORD), tc = iniciarSesion(comprador.getEmail(), PASSWORD),
+                tval = iniciarSesion(v.getEmail(), PASSWORD);
+        long id = confirmar(tv, crearReserva(tv, datos.eventoId(), datos.tipoId(), 1, "clave-carrera-validacion-123456"))
+                .get("entradas").get(0).get("id").longValue();
+        String codigo = "TF2:" + entradas.findById(id).orElseThrow().getCodigo();
+        mvc.perform(post("/api/v1/entradas/" + id + "/reventa").header(AUTHORIZATION, tv)
+                .contentType(APPLICATION_JSON).content("{\"precio\":10}")).andExpect(status().isOk());
+        var inicio = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var a = executor.submit(() -> { inicio.await(); return validar(datos.eventoId(), tval, codigo).andReturn().getResponse().getStatus(); });
+            var b = executor.submit(() -> { inicio.await(); return mvc.perform(post("/api/v1/eventos/" + datos.eventoId() + "/reventas/comprar")
+                    .header(AUTHORIZATION, tc).contentType(APPLICATION_JSON).content(json.writeValueAsBytes(Map.of(
+                            "tipoEntradaId", datos.tipoId(), "precio", 10, "cantidad", 1, "clave", java.util.UUID.randomUUID().toString()))))
+                    .andReturn().getResponse().getStatus(); });
+            inicio.countDown();
+            int validacion = a.get(10, TimeUnit.SECONDS), compra = b.get(10, TimeUnit.SECONDS);
+            assertThat((validacion == 200 && compra == 409) || (validacion == 404 && compra == 200)).isTrue();
+        }
+        assertThat(movimientosEntrada.findAll().stream()
+                .filter(m -> m.getTipo() == TipoMovimiento.VALIDACION || m.getTipo() == TipoMovimiento.REVENTA).count()).isEqualTo(1);
+    }
+
     private DatosEvento prepararEvento(int cupo) {
         Usuario organizador = guardarUsuario(ORGANIZADOR, Usuario.Rol.ORGANIZADOR);
         guardarUsuario(COMPRADOR, Usuario.Rol.COMPRADOR);

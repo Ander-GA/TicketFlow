@@ -3,14 +3,14 @@
   <div class="admin-filter-panel">
     <div class="admin-status-tabs" aria-label="Filtrar por estado">
       @for(st of ['TODAS','PENDIENTE','APROBADA','RECHAZADA'];track st){
-        <button type="button" [class.active]="status()===st" [attr.aria-pressed]="status()===st" (click)="status.set($any(st))">{{st==='TODAS'?'Todas':st==='PENDIENTE'?'Pendientes':st==='APROBADA'?'Aprobadas':'Rechazadas'}} <strong>{{countFor(st)}}</strong></button>
+        <button type="button" [class.active]="status()===st" [attr.aria-pressed]="status()===st" (click)="status.set($any(st));page.reset()">{{st==='TODAS'?'Todas':st==='PENDIENTE'?'Pendientes':st==='APROBADA'?'Aprobadas':'Rechazadas'}} <strong>{{countFor(st)}}</strong></button>
       }
     </div>
     <div class="admin-filter-grid">
-      <label>Buscar<input type="search" [value]="search()" (input)="search.set($any($event.target).value)" placeholder="Nombre, correo o motivo"></label>
-      <label>Desde<input type="date" [value]="from()" (change)="from.set($any($event.target).value)"></label>
-      <label>Hasta<input type="date" [value]="to()" (change)="to.set($any($event.target).value)"></label>
-      <label>Ordenar<select [value]="sort()" (change)="sort.set($any($event.target).value)"><option value="antiguas">Más antiguas</option><option value="recientes">Más recientes</option><option value="nombre">Nombre A–Z</option></select></label>
+      <label>Buscar<input type="search" [value]="search()" (input)="search.set($any($event.target).value);page.reset()" placeholder="Nombre, correo o motivo"></label>
+      <label>Desde<input type="date" [value]="from()" (change)="from.set($any($event.target).value);page.reset()"></label>
+      <label>Hasta<input type="date" [value]="to()" (change)="to.set($any($event.target).value);page.reset()"></label>
+      <label>Ordenar<select [value]="sort()" (change)="sort.set($any($event.target).value);page.reset()"><option value="antiguas">Más antiguas</option><option value="recientes">Más recientes</option><option value="nombre">Nombre A–Z</option></select></label>
     </div>
     <div class="admin-filter-footer"><span>{{visible().length}} de {{requests().length}} solicitudes</span><button class="button button--ghost" (click)="clearFilters()">Limpiar filtros</button><button class="button button--dark" (click)="load()" [disabled]="loading()">Actualizar</button></div>
   </div>
@@ -20,7 +20,7 @@
   @else if (visible().length === 0) { <div class="status-panel"><h2>Sin resultados</h2><p>Prueba a cambiar los filtros o seleccionar todas las solicitudes.</p></div> }
   @else {
     <div class="admin-requests">
-      @for (request of visible(); track request.id) {
+      @for (request of page.visible(); track request.id) {
         <article class="roles-card request-list-card">
           <div class="request-icon" aria-hidden="true">{{ request.nombreSolicitante.slice(0, 1).toUpperCase() }}</div>
           <div class="request-list-card__main"><div class="request-list-card__heading"><h2>{{ request.nombreSolicitante }}</h2><span class="role-tag" [class.role-tag--ok]="request.estado==='APROBADA'" [class.role-tag--bad]="request.estado==='RECHAZADA'">{{request.estado}}</span></div>
@@ -31,6 +31,7 @@
       }
     </div>
   }
+  <tf-list-page [total]="visible().length" [page]="page.page()" [pages]="page.pages()" [size]="page.size" (move)="page.go($event)"/>
   @if (selected(); as request) {
     <div class="dialog-backdrop">
       <section role="dialog" aria-modal="true" aria-labelledby="review-title" class="roles-dialog">
@@ -40,7 +41,7 @@
         <h3>Historial de esta persona</h3>
         @if (historyLoading()) { <p class="body-muted">Consultando historial…</p> }
         @else if (historyError()) { <p class="roles-error" role="alert">{{ historyError() }}</p> }
-        @else { <ul class="dialog-history">@for (previous of history(); track previous.id) { <li><span class="role-tag" [class.role-tag--ok]="previous.estado === 'APROBADA'" [class.role-tag--bad]="previous.estado === 'RECHAZADA'">{{ previous.estado }}</span><small>{{ previous.fechaSolicitud | date:'dd/MM/yyyy' }}</small><p><strong>Motivo de solicitud:</strong> {{ previous.motivo }}</p>@if (previous.observacionResolucion) {<p><strong>Motivo del rechazo:</strong> {{ previous.observacionResolucion }}</p>}</li> }</ul> }
+        @else { <ul class="dialog-history">@for (previous of historyPage.visible(); track previous.id) { <li><span class="role-tag" [class.role-tag--ok]="previous.estado === 'APROBADA'" [class.role-tag--bad]="previous.estado === 'RECHAZADA'">{{ previous.estado }}</span><small>{{ previous.fechaSolicitud | date:'dd/MM/yyyy' }}</small><p><strong>Motivo de solicitud:</strong> {{ previous.motivo }}</p>@if (previous.observacionResolucion) {<p><strong>Motivo del rechazo:</strong> {{ previous.observacionResolucion }}</p>}</li> }</ul> <tf-list-page [total]="history().length" [page]="historyPage.page()" [pages]="historyPage.pages()" [size]="historyPage.size" (move)="historyPage.go($event)"/> }
         @if(request.estado==='PENDIENTE'){<div class="dialog-actions">
           <button type="button" class="button button--dark" (click)="choose('aprobar')" [disabled]="busy()">Aprobar</button>
           <button type="button" class="button button--ghost" (click)="choose('rechazar')" [disabled]="busy()">Rechazar</button>

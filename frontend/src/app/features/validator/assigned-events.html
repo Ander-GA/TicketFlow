@@ -5,29 +5,61 @@
     <p>{{ selected()?.titulo || 'Selecciona uno de los eventos que tienes asignados.' }}</p>
   </header>
   @if (error()) {<p class="error" role="alert">{{ error() }}</p>}
-  <button class="button button--ghost refresh" type="button" (click)="load()" [disabled]="loading()">Actualizar eventos</button>
+  <button class="button button--ghost refresh" type="button" (click)="load()" [disabled]="loading() || busy()">Actualizar eventos</button>
   @if (loading()) {<p role="status" class="panel">Cargando asignaciones…</p>}
   @else if (selected(); as e) {
-    <button class="back" type="button" (click)="selected.set(null)">← Volver a mis eventos</button>
+    <button class="back" type="button" (click)="open(null)" [disabled]="busy()">← Volver a mis eventos</button>
     <article class="panel control">
-      <span class="control-icon" aria-hidden="true">▦</span>
       <h2>{{ e.titulo }}</h2>
       <p>{{ e.ubicacion }} · {{ e.fechaInicio | date:'dd/MM/yyyy HH:mm' }}</p>
       <span class="badge">Acceso asignado</span>
-      <p class="hint">El puesto de control está preparado. El escaneo y la validación real de entradas se incorporarán en la fase de validación QR.</p>
-      <button class="button button--dark" type="button" disabled>Validar entradas · Próximamente</button>
+      @if (result(); as r) {
+        <div class="validation-result accepted" role="status">
+          <strong>✓ ACCESO PERMITIDO</strong>
+          <h2>{{ r.tipoEntrada }}</h2>
+          <p><strong>Titular:</strong> {{ r.nombreTitular }}</p>
+          <p>Entrada #{{ r.entradaId }} · {{ r.fechaValidacion | date:'HH:mm:ss' }}</p>
+        </div>
+      }
+      @if (rejection()) {
+        <div class="validation-result rejected" role="alert">
+          <strong>✗ ACCESO NO CONFIRMADO</strong>
+          <p>{{ rejection() }}</p>
+        </div>
+      }
+      @if (busy()) { <p role="status">Comprobando entrada…</p> }
+      <div class="camera-frame" [hidden]="!camera()">
+        <video #video muted playsinline aria-label="Vista de la cámara"></video>
+        <span class="scan-target" aria-hidden="true"></span>
+      </div>
+      @if (camera()) {
+        <p>Centra el QR dentro del recuadro.</p>
+        <button class="button button--dark" type="button" (click)="scan()" [disabled]="busy()">Escanear y validar</button>
+        <button class="button button--ghost" type="button" (click)="stopCamera()">Cerrar cámara</button>
+      } @else {
+        <button class="button button--dark" type="button" (click)="startCamera()" [disabled]="busy()">Abrir cámara</button>
+      }
+      @if (cameraError()) { <p class="error" role="alert">{{ cameraError() }}</p> }
+      <form class="manual" (submit)="$event.preventDefault(); validateCode()">
+        <label for="access-code">Código de acceso manual</label>
+        <input id="access-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+          maxlength="40" placeholder="TF2:…" [value]="code()" (input)="code.set($any($event.target).value)" [disabled]="busy()">
+        <button class="button button--ghost" type="submit" [disabled]="busy() || !code().trim()">Validar código</button>
+      </form>
     </article>
-  } @else if (!ordered().length) {<div class="panel"><h2>No tienes eventos asignados</h2><p>Cuando tu organizador te asigne un evento publicado, aparecerá aquí.</p></div>}
+  } @else if (!events().length) {<div class="panel"><h2>No tienes eventos asignados</h2><p>Cuando tu organizador te asigne un evento publicado, aparecerá aquí.</p></div>}
   @else {
+    <div class="tf-list-filters"><label>Buscar evento<input type="search" [value]="search()" (input)="search.set($any($event.target).value);page.reset()"></label></div>
     <div class="event-cards">
-      @for (event of ordered(); track event.id) {
+      @for (event of page.visible(); track event.id) {
         <article class="panel event">
           @if (event.imagen) {<img [src]="event.imagen" alt="">} @else {<div class="placeholder">TF</div>}
           <div><span class="badge">Asignado</span><h2>{{ event.titulo }}</h2><p>{{ event.ubicacion }}</p><p>{{ event.fechaInicio | date:'dd/MM/yyyy · HH:mm' }}</p></div>
-          <button class="button button--dark" type="button" (click)="selected.set(event)">Abrir control ↗</button>
+          <button class="button button--dark" type="button" (click)="open(event)">Abrir control ↗</button>
         </article>
-      }
+      } @empty {<p>No hay eventos que coincidan con la búsqueda.</p>}
     </div>
+    <tf-list-page [total]="ordered().length" [page]="page.page()" [pages]="page.pages()" [size]="page.size" (move)="page.go($event)"/>
   }
   <a class="back account" routerLink="/mi-cuenta">Mi cuenta y contraseña</a>
 </section>

@@ -1,3 +1,4 @@
+import { ListPage, ListPageControls } from '../../core/ui/list-page';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -13,7 +14,7 @@ import { SessionStore } from '../../core/auth/session.store';
 import { ModalDirective } from '../../core/ui/modal.directive';
 
 @Component({
-  selector:'app-wallet', imports:[DatePipe, RouterLink, ModalDirective],
+  selector:'app-wallet', imports:[ListPageControls, DatePipe, RouterLink, ModalDirective],
   templateUrl:'./wallet.html', styleUrl:'./wallet.scss', changeDetection:ChangeDetectionStrategy.OnPush
 })
 export class Wallet {
@@ -26,6 +27,9 @@ export class Wallet {
   readonly verified = computed(()=>!!this.session.usuario()?.emailVerificado);
   readonly listings = signal<OwnListing[]>([]);
   readonly movementHistory = signal<TicketMovement[]>([]);
+  readonly movementFilter = signal('TODOS');
+  readonly visibleMovements = computed(()=>this.movementHistory().filter(m=>this.movementFilter()==='TODOS'||m.tipo===this.movementFilter()).sort((a,b)=>Date.parse(b.fecha)-Date.parse(a.fecha)||b.id-a.id));
+  readonly movementPage = new ListPage(this.visibleMovements,5);
   readonly operation = signal<{ticket:DigitalTicket; kind:'transferir'|'publicar'|'retirar'|'precio'}|null>(null);
   readonly operationValue = signal('');
   listing(id:number){return this.listings().find(x=>x.entradaId===id);}
@@ -60,11 +64,55 @@ export class Wallet {
   readonly busy = signal(false);
   readonly dialog = signal<{reservation: Reservation; action:'confirmar'|'cancelar'} | null>(null);
   readonly qrImage = signal('');
+  readonly qrCode = signal('');
   readonly qrError = signal('');
   private qrSubscription?: Subscription;
   readonly selectedTicket = signal<DigitalTicket | null>(null);
   readonly focusReservation = Number(this.route.snapshot.queryParamMap.get('reserva'));
   readonly activeCount = computed(() => this.reservations().filter(r => this.remaining(r) > 0).length);
+  readonly ticketState = signal('VIGENTE');
+  readonly reservationState = signal('ACTIVA');
+  readonly query = signal('');
+  readonly eventFilter = signal('');
+  readonly order = signal('recent');
+  readonly ticketStates = computed(() => [
+    {value:'VIGENTE',label:'Vigentes',count:this.tickets().filter(t=>t.estado==='VIGENTE').length},
+    {value:'REVENTA',label:'En reventa',count:this.tickets().filter(t=>!!this.listing(t.id)).length},
+    {value:'UTILIZADA',label:'Utilizadas',count:this.tickets().filter(t=>t.estado==='UTILIZADA').length},
+    {value:'ANULADA',label:'Anuladas',count:this.tickets().filter(t=>t.estado==='ANULADA').length},
+    {value:'TODOS',label:'Todas',count:this.tickets().length},
+  ]);
+  readonly reservationStates = computed(() => [
+    ...['ACTIVA','CONFIRMADA','CADUCADA','CANCELADA'].map((value,i)=>({value,label:['Activas','Confirmadas','Caducadas','Canceladas'][i],count:this.reservations().filter(r=>this.state(r)===value).length})),
+    {value:'TODOS',label:'Todas',count:this.reservations().length},
+  ]);
+  readonly eventOptions = computed(() => {
+    const ids = this.tab()==='entradas'?this.tickets().map(t=>t.eventoId):this.tab()==='reservas'?this.reservations().map(r=>r.eventoId):this.purchases().flatMap(p=>p.entradas.map(t=>t.eventoId));
+    return [...new Set(ids)].map(id=>({id,title:this.titles()[id]||'Evento #'+id})).sort((a,b)=>a.title.localeCompare(b.title,'es'));
+  });
+  private matches(eventId:number,text:string) {
+    return (!this.eventFilter()||String(eventId)===this.eventFilter()) &&
+      text.toLocaleLowerCase().includes(this.query().trim().toLocaleLowerCase());
+  }
+  private compare(a:string,b:string) { return this.order()==='recent'?Date.parse(b)-Date.parse(a):Date.parse(a)-Date.parse(b); }
+  readonly visibleTickets = computed(()=>this.tickets().filter(t=>
+    (this.ticketState()==='TODOS'||(this.ticketState()==='REVENTA'?!!this.listing(t.id):t.estado===this.ticketState())) &&
+    this.matches(t.eventoId,[t.tituloEvento,t.nombreTipoEntrada,t.id].join(' ')))
+    .sort((a,b)=>this.compare(a.fechaEmision,b.fechaEmision)||b.id-a.id));
+  readonly visibleReservations = computed(()=>this.reservations().filter(r=>
+    (this.reservationState()==='TODOS'||this.state(r)===this.reservationState()) &&
+    this.matches(r.eventoId,[this.titles()[r.eventoId]||'Evento #'+r.eventoId,r.nombreTipoEntrada,r.id].join(' ')))
+    .sort((a,b)=>this.compare(a.fechaCreacion,b.fechaCreacion)||b.id-a.id));
+  readonly visiblePurchases = computed(()=>this.purchases().filter(p=>
+    (!this.eventFilter()||p.entradas.some(t=>String(t.eventoId)===this.eventFilter())) &&
+    [p.id,...p.entradas.flatMap(t=>[t.tituloEvento,t.nombreTipoEntrada])].join(' ').toLocaleLowerCase().includes(this.query().trim().toLocaleLowerCase()))
+    .sort((a,b)=>this.compare(a.fechaCompra,b.fechaCompra)||b.id-a.id));
+  readonly ticketPage = new ListPage(this.visibleTickets, 9);
+  readonly reservationPage = new ListPage(this.visibleReservations);
+  readonly purchasePage = new ListPage(this.visiblePurchases);
+  resetPages(){this.ticketPage.reset();this.reservationPage.reset();this.purchasePage.reset();}
+  changeTab(tab:'entradas'|'reservas'|'compras'){this.tab.set(tab);this.query.set('');this.eventFilter.set('');this.resetPages();}
+  clearFilters(){this.query.set('');this.eventFilter.set('');this.order.set('recent');this.ticketState.set('TODOS');this.reservationState.set('TODOS');this.resetPages();}
   readonly euros = euros;
   readonly countdown = countdown;
   constructor() {
@@ -74,12 +122,13 @@ export class Wallet {
   openTicket(ticket: DigitalTicket) {
     this.closeTicket();
     this.selectedTicket.set(ticket);
+    this.movementFilter.set("TODOS"); this.movementPage.reset();
     this.api.history(ticket.id).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:h=>{if(this.selectedTicket()?.id===ticket.id)this.movementHistory.set(h);},error:()=>{}});
     if (ticket.estado !== 'VIGENTE') return;
     this.qrSubscription = this.api.qr(ticket.id).pipe(
       timeout(10000), takeUntilDestroyed(this.destroy),
     ).subscribe({
-      next: qr => this.qrImage.set(qr.imagen),
+      next: qr => { this.qrImage.set(qr.imagen); this.qrCode.set(qr.codigo); },
       error: e => this.qrError.set(apiErrorMessage(e)),
     });
   }
@@ -88,6 +137,7 @@ export class Wallet {
     this.selectedTicket.set(null);
     this.movementHistory.set([]);
     this.qrImage.set('');
+    this.qrCode.set('');
     this.qrError.set('');
   }
   remaining(r: Reservation) { return remainingSeconds(r, this.now()); }
@@ -98,9 +148,10 @@ export class Wallet {
       .pipe(takeUntilDestroyed(this.destroy)).subscribe({
         next: x => {this.reservations.set(x.reservations); this.tickets.set(x.tickets); this.purchases.set(x.purchases); this.listings.set(x.listings); this.loading.set(false); this.now.set(Date.now());
           const known = Object.fromEntries([...x.tickets, ...x.purchases.flatMap(p => p.entradas)].map(t => [t.eventoId, t.tituloEvento]));
+          for(const r of x.reservations) if(r.tituloEvento) known[r.eventoId]=r.tituloEvento;
           this.titles.set(known);
           // Resolve active reservation titles from the public catalog, without making the wallet depend on it.
-          for (const id of new Set(x.reservations.filter(r => r.estado === 'ACTIVA' && !known[r.eventoId]).map(r => r.eventoId))) {
+          for (const id of new Set(x.reservations.filter(r => !known[r.eventoId]).map(r => r.eventoId))) {
             this.events.obtener(id).pipe(catchError(() => of(null)),takeUntilDestroyed(this.destroy)).subscribe(e => {
               if (e) this.titles.update(t => ({...t,[id]:e.titulo}));
             });
@@ -122,7 +173,7 @@ export class Wallet {
     this.busy.set(true); this.dialog.set(null);
     if (d.action === 'confirmar') {
       this.api.confirm(d.reservation.id).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-        next: () => {this.busy.set(false); this.tab.set('entradas'); this.feedback.show('success','Compra simulada confirmada. Tus entradas están disponibles.'); this.load();},
+        next: () => {this.busy.set(false); this.changeTab('entradas'); this.ticketState.set('VIGENTE'); this.feedback.show('success','Compra simulada confirmada. Tus entradas están disponibles.'); this.load();},
         error: e => this.failed(e),
       });
     } else {

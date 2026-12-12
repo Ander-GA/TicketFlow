@@ -1,3 +1,4 @@
+import { ListPage, ListPageControls } from '../../core/ui/list-page';
 import { feedbackSignal } from '../../core/ui/feedback';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -15,7 +16,7 @@ import { EventsService } from '../../core/services/events.service';
 
 @Component({
   selector: 'app-event-detail',
-  imports: [RouterLink, ModalDirective],
+  imports: [ListPageControls, RouterLink, ModalDirective],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,7 +47,8 @@ export class EventDetail {
   readonly filtered = computed(()=>this.groups().filter(g=>(!this.typeFilter()||String(g.tipoEntradaId)===this.typeFilter())&&
     (!this.priceFilter()||g.precio<=Number(this.priceFilter()))&&(!this.minPrice()||g.precio>=Number(this.minPrice()))&&g.cantidad>=Number(this.minQuantity()||1))
     .sort((a,b)=>this.resaleSort()==='price-desc'?b.precio-a.precio:this.resaleSort()==='quantity'?b.cantidad-a.cantidad||a.precio-b.precio:a.precio-b.precio));
-  clearResaleFilters(){this.typeFilter.set('');this.priceFilter.set('');this.minPrice.set('');this.minQuantity.set('1');this.resaleSort.set('price-asc');}
+  readonly resalePage = new ListPage(this.filtered);
+  clearResaleFilters(){this.resalePage.reset();this.typeFilter.set('');this.priceFilter.set('');this.minPrice.set('');this.minQuantity.set('1');this.resaleSort.set('price-asc');}
   readonly resaleQuantities = signal<Record<string,number>>({});
   readonly offer = signal<{reserva:number; tipo:number; precio:number}|null>(null);
   readonly buyDialog = signal<ResaleGroup|null>(null);
@@ -106,6 +108,7 @@ export class EventDetail {
   private readonly destroyRef = inject(DestroyRef);
   readonly evento = signal<EventItem | null>(null);
   readonly modalidades = signal<TicketWithAvailability[]>([]);
+  readonly originalPage = new ListPage(this.modalidades);
   readonly cargando = signal(true);
   readonly error = feedbackSignal<string | null>(null, 'error');
   readonly fechaLarga = fechaLarga;
@@ -124,7 +127,7 @@ export class EventDetail {
         this.error.set(null);
         this.evento.set(null);
         this.modalidades.set([]);
-        this.resaleTypes.set([]);
+        this.resaleTypes.set([]);this.resalePage.reset();this.originalPage.reset();
         this.groups.set([]);
         this.quantities.set({});
         if (!Number.isSafeInteger(id) || id <= 0) {

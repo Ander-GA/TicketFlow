@@ -13,9 +13,9 @@
     <section class="surface listing">
       <div class="section-top"><div><h2>Todos tus eventos</h2><p>{{ filtered().length }} resultados de {{ events().length }}</p></div><a routerLink="/organizador/validadores" class="button button--ghost">Mi equipo ↗</a></div>
       <div class="filters">
-        <label><span>Buscar evento</span><input type="search" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Nombre o ubicación"></label>
-        <label><span>Estado</span><select [ngModel]="filter()" (ngModelChange)="filter.set($event)">@for (s of states; track s) {<option [value]="s">{{ s === 'TODOS' ? 'Todos los estados' : s }}</option>}</select></label>
-        <button class="button button--ghost" type="button" [disabled]="loading()" (click)="load()">Actualizar</button>
+        <label><span>Buscar evento</span><input type="search" [ngModel]="search()" (ngModelChange)="search.set($event);eventPage.reset()" placeholder="Nombre o ubicación"></label>
+        <label><span>Estado</span><select [ngModel]="filter()" (ngModelChange)="filter.set($event);eventPage.reset()">@for (s of states; track s) {<option [value]="s">{{ s === 'TODOS' ? 'Todos los estados' : s==='ABIERTOS'?'Borradores y publicados':s }}</option>}</select></label>
+        <label><span>Orden</span><select [value]="eventOrder()" (change)="eventOrder.set($any($event.target).value);eventPage.reset()"><option value="recent">Fecha descendente</option><option value="old">Fecha ascendente</option><option value="name">Nombre A–Z</option></select></label><button class="button button--ghost" type="button" [disabled]="loading()" (click)="load()">Actualizar</button>
       </div>
       @if (error()) {<div class="notice error" role="alert">{{ error() }}</div>}
       @if (loading()) {<p role="status" class="empty">Cargando tus eventos…</p>}
@@ -23,7 +23,7 @@
       @else {
         <div class="event-table" role="list" aria-label="Eventos">
           <div class="event-row table-head" aria-hidden="true"><span>Evento</span><span>Fecha</span><span>Estado</span><span>Aforo</span><span></span></div>
-          @for (e of filtered(); track e.id) {
+          @for (e of eventPage.visible(); track e.id) {
             <article class="event-row" role="listitem">
               <div class="event-identity">
                 @if (e.imagen) {<img [src]="e.imagen" alt="" loading="lazy">}
@@ -38,6 +38,7 @@
           }
         </div>
       }
+      <tf-list-page [total]="filtered().length" [page]="eventPage.page()" [pages]="eventPage.pages()" [size]="eventPage.size" (move)="eventPage.go($event)"/>
     </section>
   } @else {
     <button type="button" class="back-link" [disabled]="busy()" (click)="back()">← Mis eventos</button>
@@ -133,25 +134,28 @@
                 <div class="form-actions"><button type="submit" class="button" [disabled]="busy()">Guardar tipo</button><button type="button" class="button button--ghost" [disabled]="busy()" (click)="ticketFormOpen.set(false)">Cerrar</button></div>
               </form>
             }
-            @if (!types().length) {<p class="empty">Todavía no hay tipos de entrada.</p>}
-            @for (t of types(); track t.id) {
+            <div class="tf-list-filters"><label>Buscar tipo<input type="search" [value]="typeSearch()" (input)="typeSearch.set($any($event.target).value);typePage.reset()"></label><label>Estado<select [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value);typePage.reset()"><option value="TODOS">Todos</option><option value="ACTIVOS">Activos</option><option value="INACTIVOS">Inactivos</option></select></label></div>
+            @for (t of typePage.visible(); track t.id) {
               <div class="ticket-row">
                 <div><strong>{{ t.nombre }}</strong><small>{{ t.descripcion || 'Sin descripción' }}</small>@if (t.condicionesBloqueadas) {<small>Condiciones comerciales bloqueadas</small>}</div>
                 <div><strong>{{ euros(t.precio) }}</strong><small>{{ t.cantidadTotal }} plazas</small></div>
                 <span class="status" [attr.data-status]="t.activo ? 'PUBLICADO' : 'BORRADOR'">{{ t.activo ? 'Activo' : 'Inactivo' }}</span>
                 @if (editable()) {<div class="row-actions"><button type="button" class="subtle" (click)="editTicket(t)" [disabled]="busy()">Editar</button><button type="button" class="subtle" (click)="toggleTicket(t)" [disabled]="busy()">{{ t.activo ? 'Desactivar' : 'Activar' }}</button>@if (selected()?.estado === 'BORRADOR' && !t.condicionesBloqueadas) {<button class="danger-link" type="button" (click)="deleteTicket(t)" [disabled]="busy()">Eliminar</button>}</div>}
               </div>
-            }
+            } @empty {<p class="empty">No hay tipos que coincidan con los filtros.</p>}
+            <tf-list-page [total]="visibleTypes().length" [page]="typePage.page()" [pages]="typePage.pages()" [size]="typePage.size" (move)="typePage.go($event)"/>
           </article>
         }
         @if (tab() === 'team' && !detailsLoading() && !detailError()) {
           <article class="surface edit-panel">
             <div class="section-top"><div><h2>Equipo de acceso</h2><p>{{ assigned().length }} personas asignadas. Solo las cuentas activas accederán al evento publicado.</p></div><a routerLink="/organizador/validadores" class="button button--ghost">Gestionar equipo ↗</a></div>
-            @for (v of staff(); track v.id) {
+            <div class="tf-list-filters"><label>Buscar miembro<input type="search" [value]="teamSearch()" (input)="teamSearch.set($any($event.target).value);teamPage.reset()"></label><label>Asignación<select [value]="teamFilter()" (change)="teamFilter.set($any($event.target).value);teamPage.reset()"><option value="TODOS">Todos</option><option value="ASIGNADOS">Asignados</option><option value="NO_ASIGNADOS">No asignados</option></select></label><label>Estado<select [value]="teamStatus()" (change)="teamStatus.set($any($event.target).value);teamPage.reset()"><option value="TODOS">Todos</option><option value="ACTIVO">Activos</option><option value="PENDIENTE">Pendientes</option><option value="SUSPENDIDO">Suspendidos</option><option value="ARCHIVADO">Archivados asignados</option></select></label></div>
+            @for (v of teamPage.visible(); track v.id) {
               @if (v.estado !== 'ARCHIVADO' || isAssigned(v.id)) {
                 <div class="team-row"><div class="avatar">{{ v.nombre[0] }}</div><div><strong>{{ v.nombre }} {{ v.apellidos }}</strong><small>{{ v.email }} · {{ v.estado }}</small></div><button type="button" class="button" [class.button--ghost]="isAssigned(v.id)" [disabled]="busy() || !editable()" (click)="changeAssignment(v)">{{ isAssigned(v.id) ? 'Retirar' : 'Asignar' }}</button></div>
               }
-            } @empty {<p class="empty">Crea validadores en Mi equipo para asignarlos aquí.</p>}
+            } @empty {<p class="empty">No hay miembros que coincidan con los filtros.</p>}
+            <tf-list-page [total]="visibleStaff().length" [page]="teamPage.page()" [pages]="teamPage.pages()" [size]="teamPage.size" (move)="teamPage.go($event)"/>
           </article>
         }
         @if (tab() === 'preview' && !detailsLoading() && !detailError()) {

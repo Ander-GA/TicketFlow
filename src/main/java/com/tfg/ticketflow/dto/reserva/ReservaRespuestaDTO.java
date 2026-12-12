@@ -10,6 +10,7 @@ public class ReservaRespuestaDTO {
 
     private final Long id;
     private final Long eventoId;
+    private final String tituloEvento;
     private final Long tipoEntradaId;
     private final String nombreTipoEntrada;
     private final Integer cantidad;
@@ -22,6 +23,7 @@ public class ReservaRespuestaDTO {
     public ReservaRespuestaDTO(Reserva reserva, Instant ahora) {
         this.id = reserva.getId();
         this.eventoId = reserva.getEvento().getId();
+        this.tituloEvento = reserva.getEvento().getTitulo();
         this.tipoEntradaId = reserva.getTipoEntrada().getId();
         this.nombreTipoEntrada = reserva.getTipoEntrada().getNombre();
         this.cantidad = reserva.getCantidad();
@@ -36,6 +38,7 @@ public class ReservaRespuestaDTO {
 
     public Long getId() { return id; }
     public Long getEventoId() { return eventoId; }
+    public String getTituloEvento() { return tituloEvento; }
     public Long getTipoEntradaId() { return tipoEntradaId; }
     public String getNombreTipoEntrada() { return nombreTipoEntrada; }
     public Integer getCantidad() { return cantidad; }

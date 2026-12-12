@@ -45,7 +45,7 @@ public class EntradaQrService {
             throw new ConflictoNegocioException("La entrada no dispone de acceso vigente.");
         }
         String token = codec.emitir(entrada.getCodigo());
-        return new EntradaQrDTO(imagen(token));
+        return new EntradaQrDTO(imagen(token), token);
     }
 
     private String imagen(String token) {

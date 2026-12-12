@@ -1,3 +1,4 @@
+import { ListPage, ListPageControls } from '../../core/ui/list-page';
 import { feedbackSignal } from '../../core/ui/feedback';
 import { ModalDirective } from '../../core/ui/modal.directive';
 import { DatePipe, DecimalPipe } from '@angular/common';
@@ -25,7 +26,7 @@ const preserveDate = (value: string | null, old?: string | null): string | null 
 
 @Component({
   selector: 'app-event-workspace',
-  imports: [ModalDirective, FormsModule, DatePipe, DecimalPipe, RouterLink],
+  imports: [ListPageControls, ModalDirective, FormsModule, DatePipe, DecimalPipe, RouterLink],
   templateUrl: './event-workspace.html',
   styleUrl: './event-workspace.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,7 +71,13 @@ export class EventWorkspace {
     this.invalid(fields, 'Revisa los campos señalados.');
   }
   readonly search = signal('');
-  readonly filter = signal('TODOS');
+  readonly filter = signal('ABIERTOS');
+  readonly eventOrder = signal('recent');
+  readonly typeFilter = signal('TODOS');
+  readonly typeSearch = signal('');
+  readonly teamFilter = signal('TODOS');
+  readonly teamStatus = signal('TODOS');
+  readonly teamSearch = signal('');
   readonly types = signal<TicketType[]>([]);
   readonly staff = signal<ValidatorAccount[]>([]);
   readonly assigned = signal<ValidatorAccount[]>([]);
@@ -78,8 +85,14 @@ export class EventWorkspace {
   readonly ticketFormOpen = signal(false);
   readonly confirmation = signal<{title: string; detail: string; action: () => void} | null>(null);
   readonly filtered = computed(() => this.events().filter(e =>
-    (this.filter() === 'TODOS' || e.estado === this.filter()) &&
-    [e.titulo, e.ubicacion].join(' ').toLowerCase().includes(this.search().trim().toLowerCase())));
+    (this.filter() === 'TODOS' || (this.filter()==='ABIERTOS'?['BORRADOR','PUBLICADO'].includes(e.estado):e.estado === this.filter())) &&
+    [e.titulo, e.ubicacion].join(' ').toLowerCase().includes(this.search().trim().toLowerCase()))
+    .sort((a,b)=>this.eventOrder()==='name'?a.titulo.localeCompare(b.titulo,'es'):this.eventOrder()==='old'?a.fechaInicio.localeCompare(b.fechaInicio):b.fechaInicio.localeCompare(a.fechaInicio)));
+  readonly visibleTypes = computed(()=>this.types().filter(t=>(this.typeFilter()==='TODOS'||t.activo===(this.typeFilter()==='ACTIVOS'))&&t.nombre.toLocaleLowerCase().includes(this.typeSearch().trim().toLocaleLowerCase())));
+  readonly visibleStaff = computed(()=>this.staff().filter(v=>(v.estado!=='ARCHIVADO'||this.isAssigned(v.id))&&(this.teamStatus()==='TODOS'||v.estado===this.teamStatus())&&(this.teamFilter()==='TODOS'||this.isAssigned(v.id)===(this.teamFilter()==='ASIGNADOS'))&&[v.nombre,v.apellidos,v.email].join(' ').toLocaleLowerCase().includes(this.teamSearch().trim().toLocaleLowerCase())));
+  readonly eventPage = new ListPage(this.filtered);
+  readonly typePage = new ListPage(this.visibleTypes);
+  readonly teamPage = new ListPage(this.visibleStaff);
   readonly counts = computed(() => ({
     all: this.events().length,
     live: this.events().filter(e => e.estado === 'PUBLICADO').length,
@@ -94,7 +107,7 @@ export class EventWorkspace {
     !!this.capacity() && this.allocated() <= this.capacity() && this.types().some(t => t.activo && t.cantidadTotal > 0) &&
     new Date(this.selected()!.fechaInicio).getTime() > Date.now());
   readonly euros = euros;
-  readonly states = ['TODOS', 'BORRADOR', 'PUBLICADO', 'CANCELADO', 'FINALIZADO'];
+  readonly states = ['ABIERTOS', 'TODOS', 'BORRADOR', 'PUBLICADO', 'CANCELADO', 'FINALIZADO'];
   draft = blankEvent();
   ticketDraft = blankTicket();
   file: File | null = null;
@@ -115,6 +128,7 @@ export class EventWorkspace {
     this.ticketFormOpen.set(false); this.detailsLoading.set(false);
   }
   open(event: EventItem): void {
+    this.typeFilter.set("TODOS");this.typeSearch.set("");this.typePage.reset();this.teamFilter.set("TODOS");this.teamStatus.set("TODOS");this.teamSearch.set("");this.teamPage.reset();
     this.clearMessages(); this.selected.set(event); this.mode.set('edit'); this.tab.set('details'); this.file = null;
     this.ticketFormOpen.set(false); this.types.set([]); this.assigned.set([]); this.staff.set([]);
     this.fill(event); this.loadDetail(event.id);

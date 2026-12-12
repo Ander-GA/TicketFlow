@@ -7,6 +7,7 @@ export interface ReservationRequest {
 export interface Reservation {
   id: number;
   eventoId: number;
+  tituloEvento?: string;
   tipoEntradaId: number;
   nombreTipoEntrada: string;
   cantidad: number;
@@ -49,7 +50,7 @@ export function countdown(seconds: number): string {
   return Math.floor(seconds / 60).toString().padStart(2, '0') + ':' + (seconds % 60).toString().padStart(2, '0');
 }
 
-export interface TicketQr { imagen: string; }
+export interface TicketQr { imagen: string; codigo: string; }
 
 export interface ResaleGroup { tipoEntradaId:number; nombreTipoEntrada:string; precio:number; cantidad:number; }
 export interface OwnListing { id:number; entradaId:number; precio:number; }

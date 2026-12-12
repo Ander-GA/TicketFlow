@@ -35,8 +35,9 @@
       @if (loading()) { <p class="body-muted">Consultando historial…</p> }
       @else if (!requests().length) { <div class="roles-empty"><strong>Sin solicitudes anteriores</strong><p>Cuando envíes una, podrás seguir su estado aquí.</p></div> }
       @else {
+        <div class="tf-list-filters"><label>Estado<select [value]="status()" (change)="status.set($any($event.target).value);page.reset()"><option value="TODOS">Todas</option><option value="PENDIENTE">Pendientes</option><option value="APROBADA">Aprobadas</option><option value="RECHAZADA">Rechazadas</option></select></label></div>
         <ol class="role-timeline">
-          @for (request of requests(); track request.id) {
+          @for (request of page.visible(); track request.id) {
             <li>
               <div class="timeline-marker" [class.timeline-marker--ok]="request.estado === 'APROBADA'" [class.timeline-marker--bad]="request.estado === 'RECHAZADA'"></div>
               <div><span class="role-tag" [class.role-tag--ok]="request.estado === 'APROBADA'" [class.role-tag--bad]="request.estado === 'RECHAZADA'">{{ request.estado === 'PENDIENTE' ? 'En revisión' : request.estado === 'APROBADA' ? 'Aprobada' : 'Rechazada' }}</span>
@@ -46,8 +47,9 @@
                 @if (request.fechaResolucion) { <small>Resuelta: {{ request.fechaResolucion | date:'dd/MM/yyyy HH:mm' }}</small> }
               </div>
             </li>
-          }
+          } @empty {<li>No hay solicitudes en este estado.</li>}
         </ol>
+        <tf-list-page [total]="visible().length" [page]="page.page()" [pages]="page.pages()" [size]="page.size" (move)="page.go($event)"/>
       }
     </aside>
   </div>

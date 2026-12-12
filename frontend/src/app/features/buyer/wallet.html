@@ -1,17 +1,32 @@
 <section class="shell wallet">
   <header class="wallet-hero"><div><span class="section-eyebrow">TU ESPACIO PERSONAL</span><h1>Mis entradas</h1><p>Reserva, confirma tu compra simulada y consulta tus entradas digitales.</p></div><a class="button" routerLink="/eventos">Explorar eventos ↗</a></header>
   <nav class="wallet-tabs" aria-label="Secciones de mis entradas">
-    <button type="button" [class.active]="tab() === 'entradas'" (click)="tab.set('entradas')">Entradas <span>{{ tickets().length }}</span></button>
-    <button type="button" [class.active]="tab() === 'reservas'" (click)="tab.set('reservas')">Reservas <span>{{ activeCount() }}</span></button>
-    <button type="button" [class.active]="tab() === 'compras'" (click)="tab.set('compras')">Compras <span>{{ purchases().length }}</span></button>
+    <button type="button" [class.active]="tab() === 'entradas'" (click)="changeTab('entradas')">Entradas <span>{{ tickets().length }}</span></button>
+    <button type="button" [class.active]="tab() === 'reservas'" (click)="changeTab('reservas')">Reservas <span>{{ activeCount() }}</span></button>
+    <button type="button" [class.active]="tab() === 'compras'" (click)="changeTab('compras')">Compras <span>{{ purchases().length }}</span></button>
   </nav>
-  @if (activeCount() && tab() !== 'reservas') { <div class="wallet-reminder"><span>Tienes {{ activeCount() }} reservas activas con tiempo limitado.</span><button class="button button--dark" type="button" (click)="tab.set('reservas')">Ver reservas</button></div> }
+  @if (activeCount() && tab() !== 'reservas') { <div class="wallet-reminder"><span>Tienes {{ activeCount() }} reservas activas con tiempo limitado.</span><button class="button button--dark" type="button" (click)="changeTab('reservas');reservationState.set('ACTIVA')">Ver reservas</button></div> }
   <div class="wallet-toolbar"><h2>{{ tab() === 'reservas' ? 'Tus reservas' : tab() === 'compras' ? 'Historial de compras' : 'Tus entradas digitales' }}</h2><button class="button button--ghost" type="button" (click)="load()" [disabled]="loading() || busy()">Actualizar</button></div>
+  @if (!loading() && !error()) {
+    <div class="tf-list-filters">
+      @if(tab()!=='compras'){
+        <div class="tf-state-tabs" aria-label="Filtrar por estado">
+          @for(st of (tab()==='entradas'?ticketStates():reservationStates());track st.value){
+            <button type="button" [class.active]="(tab()==='entradas'?ticketState():reservationState())===st.value" [attr.aria-pressed]="(tab()==='entradas'?ticketState():reservationState())===st.value" (click)="tab()==='entradas'?ticketState.set(st.value):reservationState.set(st.value);resetPages()">{{st.label}} · {{st.count}}</button>
+          }
+        </div>
+      }
+      <label>Evento<select [value]="eventFilter()" (change)="eventFilter.set($any($event.target).value);resetPages()"><option value="">Todos los eventos</option>@for(e of eventOptions();track e.id){<option [value]="e.id">{{e.title}}</option>}</select></label>
+      <label>Buscar<input type="search" placeholder="Evento, tipo o número" [value]="query()" (input)="query.set($any($event.target).value);resetPages()"></label>
+      <label>Orden<select [value]="order()" (change)="order.set($any($event.target).value);resetPages()"><option value="recent">Más recientes</option><option value="old">Más antiguas</option></select></label>
+      <button type="button" class="button button--ghost" (click)="clearFilters()">Limpiar filtros</button>
+    </div>
+  }
   @if (loading()) {<div class="status-panel" role="status">Cargando…</div>}
   @else if (error()) {<div class="status-panel" role="alert">{{ error() }} <button class="button" type="button" (click)="load()">Reintentar</button></div>}
   @else if (tab() === 'reservas') {
     <div class="wallet-list">
-      @for (r of reservations(); track r.id) {
+      @for (r of reservationPage.visible(); track r.id) {
         <article class="reservation" [class.highlight]="r.id === focusReservation">
           <div><span class="section-eyebrow">RESERVA #{{ r.id }}</span><h3>{{ titles()[r.eventoId] || ('Evento #' + r.eventoId) }}</h3><p>{{ r.nombreTipoEntrada }}</p>@if (remaining(r) > 0) {<a [routerLink]="['/eventos',r.eventoId]">Ver evento</a>}<p>{{ r.cantidad }} × {{ euros(r.precioUnitario) }}</p><strong>{{ euros(r.importeTotal) }}</strong></div>
           <div class="reservation-status"><span class="pill" [attr.data-state]="state(r)">{{ state(r) }}</span>
@@ -19,18 +34,21 @@
             <small>Vence {{ r.fechaExpiracion | date:'dd/MM/yyyy HH:mm:ss' }}</small></div>
           @if (remaining(r) > 0) { <div class="reservation-actions"><button class="button" type="button" [disabled]="busy()" (click)="ask(r,'confirmar')">Confirmar compra</button><button class="button button--ghost" type="button" [disabled]="busy()" (click)="ask(r,'cancelar')">Cancelar reserva</button></div> }
         </article>
-      } @empty { <div class="status-panel">Todavía no tienes reservas. <a routerLink="/eventos">Explora eventos.</a></div> }
+      } @empty { <div class="status-panel">No hay reservas que coincidan con los filtros. <a routerLink="/eventos">Explora eventos.</a></div> }
     </div>
+    <tf-list-page [total]="visibleReservations().length" [page]="reservationPage.page()" [pages]="reservationPage.pages()" [size]="reservationPage.size" (move)="reservationPage.go($event)"/>
   } @else if (tab() === 'entradas') {
     <div class="wallet-tickets">
-      @for (t of tickets(); track t.id) {
+      @for (t of ticketPage.visible(); track t.id) {
         <article class="digital-ticket"><header><span>ENTRADA #{{ t.id }}</span><span class="pill" [attr.data-state]="t.estado">{{ t.estado }}</span></header><h3>{{ t.tituloEvento }}</h3><p>{{ t.nombreTipoEntrada }}</p><small>Compra original #{{ t.compraId }}</small>@if(listing(t.id);as l){<span class="pill">En reventa · {{euros(l.precio)}}</span>}<div class="ticket-divider"></div><button type="button" class="button button--dark" (click)="openTicket(t)">Ver entrada</button></article>
-      } @empty { <div class="status-panel">Aún no tienes entradas. <a routerLink="/eventos">Encuentra tu próximo evento.</a></div> }
+      } @empty { <div class="status-panel">No hay entradas que coincidan con los filtros. <a routerLink="/eventos">Encuentra tu próximo evento.</a></div> }
     </div>
+    <tf-list-page [total]="visibleTickets().length" [page]="ticketPage.page()" [pages]="ticketPage.pages()" [size]="ticketPage.size" (move)="ticketPage.go($event)"/>
   } @else {
-    @for (p of purchases(); track p.id) {
+    @for (p of purchasePage.visible(); track p.id) {
       <article class="purchase"><div><span class="section-eyebrow">COMPRA #{{ p.id }}</span><h3>{{ p.entradas[0]?.tituloEvento || 'Compra de entradas' }}</h3><p>{{ p.fechaCompra | date:'dd/MM/yyyy HH:mm' }} · {{ p.entradas.length }} entradas</p></div><div><strong>{{ euros(p.importeTotal) }}</strong><span class="pill" data-state="CONFIRMADA">{{ p.estado }}</span></div></article>
-    } @empty { <div class="status-panel">Aún no hay compras.</div> }
+    } @empty { <div class="status-panel">No hay compras que coincidan con los filtros.</div> }
+    <tf-list-page [total]="visiblePurchases().length" [page]="purchasePage.page()" [pages]="purchasePage.pages()" [size]="purchasePage.size" (move)="purchasePage.go($event)"/>
   }
 </section>
 @if (dialog(); as d) {
@@ -48,6 +66,7 @@
       <div class="qr-panel">
         @if (qrImage()) {
           <img [src]="qrImage()" width="280" height="280" alt="Código QR de acceso">
+          <details><summary>Código de acceso manual</summary><p style="overflow-wrap:anywhere;user-select:all">{{ qrCode() }}</p></details>
           <p>Válido mientras seas titular y la entrada permita el acceso.</p>
         } @else if (qrError()) {
           <p role="alert">{{ qrError() }}</p>
@@ -62,7 +81,9 @@
       @else {<p><a routerLink="/mi-cuenta" (click)="closeTicket()">Verifica tu correo</a> para transferir o revender.</p>}
     }
     <h3>Historial de entrada</h3>
-    @for(m of movementHistory();track m.id){<p>{{m.tipo}} · {{m.fecha | date:'dd/MM/yyyy HH:mm'}} @if(m.precio!==null){· {{euros(m.precio)}}}</p>}
+    <div class="tf-list-filters"><label>Movimiento<select [value]="movementFilter()" (change)="movementFilter.set($any($event.target).value);movementPage.reset()"><option value="TODOS">Todos</option><option value="EMISION">Emisión</option><option value="TRANSFERENCIA">Transferencia</option><option value="REVENTA">Reventa</option><option value="VALIDACION">Validación</option><option value="ANULACION">Anulación</option></select></label></div>
+    @for(m of movementPage.visible();track m.id){<p>{{m.tipo}} · {{m.fecha | date:'dd/MM/yyyy HH:mm'}} @if(m.precio!==null){· {{euros(m.precio)}}}</p>} @empty {<p>No hay movimientos en este filtro.</p>}
+    <tf-list-page [total]="visibleMovements().length" [page]="movementPage.page()" [pages]="movementPage.pages()" [size]="movementPage.size" (move)="movementPage.go($event)"/>
     <button type="button" class="button button--dark" autofocus (click)="closeTicket()">Cerrar</button>
   </dialog>
 }

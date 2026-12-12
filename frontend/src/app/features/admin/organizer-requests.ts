@@ -1,3 +1,4 @@
+import { ListPage, ListPageControls } from '../../core/ui/list-page';
 import { feedbackSignal } from '../../core/ui/feedback';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -11,7 +12,7 @@ import type { OrganizerRequest, RequestStatus } from '../../core/models/roles.mo
 
 @Component({
   selector: 'app-organizer-admin',
-  imports: [DatePipe, DecimalPipe, ReactiveFormsModule],
+  imports: [ListPageControls, DatePipe, DecimalPipe, ReactiveFormsModule],
   templateUrl: './organizer-requests.html',
   styleUrls: ['../roles/roles.scss','./organizer-requests.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,10 +42,12 @@ export class OrganizerAdmin {
         this.sort()==='recientes'?Date.parse(b.fechaSolicitud)-Date.parse(a.fechaSolicitud)||b.id-a.id:
         Date.parse(a.fechaSolicitud)-Date.parse(b.fechaSolicitud)||a.id-b.id);
   });
+  readonly page = new ListPage(this.visible);
   countFor(st:string){return this.counts()[st as keyof ReturnType<typeof this.counts>] ?? 0;}
-  clearFilters(){this.status.set('TODAS');this.search.set('');this.from.set('');this.to.set('');this.sort.set('antiguas');}
+  clearFilters(){this.page.reset();this.status.set('TODAS');this.search.set('');this.from.set('');this.to.set('');this.sort.set('antiguas');}
   readonly selected = signal<OrganizerRequest | null>(null);
   readonly history = signal<OrganizerRequest[]>([]);
+  readonly historyPage = new ListPage(this.history,5);
   readonly historyLoading = signal(false);
   readonly historyError = feedbackSignal<string | null>(null, 'error');
   readonly action = signal<'aprobar' | 'rechazar' | null>(null);
@@ -69,7 +72,7 @@ export class OrganizerAdmin {
     this.selected.set(item);
     this.action.set(null);
     this.actionError.set(null);
-    this.history.set([]);
+    this.history.set([]); this.historyPage.reset();
     this.historyError.set(null);
     this.historyLoading.set(true);
     this.historyRequest = this.api.history(item.solicitanteId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

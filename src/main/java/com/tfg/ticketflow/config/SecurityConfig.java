@@ -93,6 +93,8 @@ public class SecurityConfig {
                 ).hasRole("ORGANIZADOR")
 
                 .requestMatchers(HttpMethod.GET, "/api/v1/validador/eventos").hasRole("VALIDADOR")
+                .requestMatchers(HttpMethod.POST, "/api/v1/validador/eventos/*/validar",
+                        "/api/v1/validador/eventos/*/escanear").hasRole("VALIDADOR")
                 .requestMatchers(HttpMethod.GET, "/api/v1/eventos/*/validadores").hasRole("ORGANIZADOR")
                 .requestMatchers(HttpMethod.PUT, "/api/v1/eventos/*/validadores/*").hasRole("ORGANIZADOR")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/eventos/*/validadores/*").hasRole("ORGANIZADOR")

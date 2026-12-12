@@ -73,7 +73,7 @@
     </div>
   } @else {
     <div class="cards">
-      @for (evento of eventos(); track evento.id) {
+      @for (evento of page.visible(); track evento.id) {
         <a class="event-card" [routerLink]="['/eventos', evento.id]" [attr.aria-label]="evento.titulo + ', ' + evento.ubicacion + '. Ver detalles'">
           <div class="event-card__art" [class.event-card__art--a]="evento.id % 4 === 0" [class.event-card__art--b]="evento.id % 4 === 1" [class.event-card__art--c]="evento.id % 4 === 2" [class.event-card__art--d]="evento.id % 4 === 3">
             @if (evento.imagen) { <img [src]="evento.imagen" alt="" loading="lazy" /> }
@@ -90,6 +90,7 @@
         </a>
       }
     </div>
+    <tf-list-page [total]="eventos().length" [page]="page.page()" [pages]="page.pages()" [size]="page.size" (move)="page.go($event)"/>
   }
 </section>
 

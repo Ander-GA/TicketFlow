@@ -1,3 +1,4 @@
+import { ListPage, ListPageControls } from '../../core/ui/list-page';
 import { feedbackSignal } from '../../core/ui/feedback';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -9,7 +10,7 @@ import { EventsService } from '../../core/services/events.service';
 
 @Component({
   selector: 'app-event-catalog',
-  imports: [FormsModule, RouterLink],
+  imports: [ListPageControls, FormsModule, RouterLink],
   templateUrl: './event-catalog.html',
   styleUrl: './event-catalog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,6 +21,7 @@ export class EventCatalog implements OnInit {
   readonly eventos = signal<EventItem[]>([]);
   readonly cargando = signal(true);
   readonly error = feedbackSignal<string | null>(null, 'error');
+  readonly page = new ListPage(this.eventos,9);
   readonly cantidadProximos = computed(() => this.eventos().filter(evento => esFuturo(evento.fechaInicio)).length);
 
   // Campos que modifica el usuario, separados de los filtros de la última petición.
@@ -44,6 +46,7 @@ export class EventCatalog implements OnInit {
   reintentar(): void { this.cargar(); }
 
   private cargar(): void {
+    this.page.reset();
     const peticion = ++this.peticionActual;
     this.cargando.set(true);
     this.error.set(null);

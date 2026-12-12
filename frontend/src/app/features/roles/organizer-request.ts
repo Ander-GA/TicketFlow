@@ -1,3 +1,4 @@
+import { ListPage, ListPageControls } from '../../core/ui/list-page';
 import { feedbackSignal } from '../../core/ui/feedback';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,7 +13,7 @@ import type { OrganizerRequest } from '../../core/models/roles.model';
 
 @Component({
   selector: 'app-organizer-request',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe],
+  imports: [ListPageControls, ReactiveFormsModule, RouterLink, DatePipe],
   templateUrl: './organizer-request.html',
   styleUrl: './roles.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,6 +28,9 @@ export class OrganizerRequestPage {
   readonly loading = signal(true);
   readonly error = feedbackSignal<string | null>(null, 'error');
   readonly success = feedbackSignal<string | null>(null, 'success');
+  readonly status = signal('TODOS');
+  readonly visible = computed(()=>this.requests().filter(r=>this.status()==='TODOS'||r.estado===this.status()).sort((a,b)=>Date.parse(b.fechaSolicitud)-Date.parse(a.fechaSolicitud)));
+  readonly page = new ListPage(this.visible,5);
   readonly pending = computed(() => this.requests().some(x => x.estado === 'PENDIENTE'));
   readonly form = this.fb.nonNullable.group({motivo: ['', [notBlank, Validators.maxLength(500)]]});
 

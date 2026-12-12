@@ -1,3 +1,4 @@
+import { ListPage, ListPageControls } from '../../core/ui/list-page';
 import { ModalDirective } from '../../core/ui/modal.directive';
 import { feedbackSignal } from '../../core/ui/feedback';
 import { DatePipe } from '@angular/common';
@@ -11,7 +12,7 @@ import type { NewValidator, ValidatorAccount } from '../../core/models/roles.mod
 
 @Component({
   selector: 'app-validators',
-  imports: [ModalDirective, DatePipe, ReactiveFormsModule],
+  imports: [ListPageControls, ModalDirective, DatePipe, ReactiveFormsModule],
   templateUrl: './validators.html',
   styleUrl: '../roles/roles.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,10 +29,11 @@ export class ValidatorsPage {
   readonly success = feedbackSignal<string | null>(null, 'success');
   readonly fieldErrors = signal<ValidationErrors>({});
   readonly search = signal('');
-  readonly archived = signal(false);
+  readonly status = signal("EQUIPO");
   readonly labels = {PENDIENTE: 'Pendiente de activación', ACTIVO: 'Activo', SUSPENDIDO: 'Suspendido', ARCHIVADO: 'Archivado'};
   readonly filtered = computed(() => this.validators().filter(x =>
-    (this.archived() ? x.estado === "ARCHIVADO" : x.estado !== "ARCHIVADO") && [x.nombre, x.apellidos, x.email].join(' ').toLocaleLowerCase().includes(this.search().trim().toLocaleLowerCase())));
+    (this.status() === "TODOS" || (this.status() === "EQUIPO" ? x.estado !== "ARCHIVADO" : x.estado === this.status())) && [x.nombre, x.apellidos, x.email].join(' ').toLocaleLowerCase().includes(this.search().trim().toLocaleLowerCase())));
+  readonly page = new ListPage(this.filtered);
   readonly active = computed(() => this.validators().filter(x => x.activo).length);
   readonly inactive = computed(() => this.validators().filter(x => !x.activo).length);
   /** El secreto solo vive en memoria del componente hasta que el usuario cierre el panel. */
