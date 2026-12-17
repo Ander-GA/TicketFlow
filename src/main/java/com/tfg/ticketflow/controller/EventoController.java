@@ -27,10 +27,7 @@ public class EventoController {
         private final EventoService eventoService;
         private final UsuarioService usuarioService;
 
-        public EventoController(
-                EventoService eventoService,
-                UsuarioService usuarioService) {
-
+        public EventoController(EventoService eventoService, UsuarioService usuarioService) {
                 this.eventoService = eventoService;
                 this.usuarioService = usuarioService;
         }

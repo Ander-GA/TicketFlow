@@ -1,0 +1,20 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: ticketflow
+    metrics_path: /actuator/prometheus
+    # Descubre las IP de cada replica, en vez de medir una sola por nombre.
+    dns_sd_configs:
+      - names: [backend]
+        type: A
+        port: 8081
+        refresh_interval: 5s
+
+# Retencion local. El WAL puede ocupar espacio adicional al limite de bloques.
+storage:
+  tsdb:
+    retention:
+      time: 30d
+      size: 2GB

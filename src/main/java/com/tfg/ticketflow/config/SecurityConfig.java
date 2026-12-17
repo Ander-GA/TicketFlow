@@ -22,6 +22,11 @@ public class SecurityConfig {
 
         http
             .authorizeHttpRequests(auth -> auth
+                // Actuator: solo endpoints de lectura expresamente habilitados en docker.
+                // El puerto de gestion no se publica; Nginx bloquea estas rutas.
+                .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/readiness",
+                        "/actuator/health/liveness", "/actuator/prometheus", "/readyz", "/livez").permitAll()
+
                 // Frontend estático
                 .requestMatchers(
                         "/", "/index.html", "/css/**", "/js/**",
