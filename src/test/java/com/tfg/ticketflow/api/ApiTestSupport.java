@@ -12,8 +12,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -55,8 +58,35 @@ abstract class ApiTestSupport {
     @Autowired PasswordEncoder passwordEncoder;
     @Autowired JdbcTemplate jdbc;
 
+    // El perfil Maven activa una BD real desechable, sin depender de MySQL local.
+    // La URL jdbc:tc crea el contenedor automáticamente mediante Testcontainers.
+    @DynamicPropertySource
+    static void configurarBaseDePruebas(DynamicPropertyRegistry registry) {
+        if (Boolean.getBoolean("ticketflow.tests.mysql")) {
+            registry.add("spring.datasource.url",
+                    () -> "jdbc:tc:mysql:8.0.46:///test?TC_DAEMON=true");
+            registry.add("spring.datasource.driver-class-name",
+                    () -> "org.testcontainers.jdbc.ContainerDatabaseDriver");
+            registry.add("spring.datasource.username", () -> "test");
+            registry.add("spring.datasource.password", () -> "test");
+        }
+    }
+
     @BeforeEach
     void limpiarBaseDePruebas() {
+        // Defensa adicional: nunca limpiar de forma accidental la BD de desarrollo.
+        jdbc.execute((ConnectionCallback<Void>) conexion -> {
+            String motor = conexion.getMetaData().getDatabaseProductName();
+            if (Boolean.getBoolean("ticketflow.tests.mysql")) {
+                if (!"MySQL".equals(motor) || !"test".equals(conexion.getCatalog())) {
+                    throw new IllegalStateException("Se esperaba MySQL de pruebas (test).");
+                }
+            } else if (!"H2".equals(motor) ||
+                    !conexion.getMetaData().getURL().startsWith("jdbc:h2:mem:ticketflow-")) {
+                throw new IllegalStateException("Se esperaba la base H2 en memoria de pruebas.");
+            }
+            return null;
+        });
         asignacionesValidadores.deleteAllInBatch();
         solicitudesOrganizador.deleteAllInBatch();
         jdbc.update("DELETE FROM publicaciones_reventa");

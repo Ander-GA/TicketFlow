@@ -28,6 +28,9 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<jacoco.version>0.8.14</jacoco.version>
+		<ticketflow.coverage.data>${project.build.directory}/jacoco.exec</ticketflow.coverage.data>
+		<ticketflow.coverage.report>${project.reporting.outputDirectory}/jacoco</ticketflow.coverage.report>
 	</properties>
 	<dependencies>
         <dependency>
@@ -110,7 +113,72 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>${jacoco.version}</version>
+				<executions>
+					<execution>
+						<id>prepare-coverage</id>
+						<goals><goal>prepare-agent</goal></goals>
+						<configuration>
+							<destFile>${ticketflow.coverage.data}</destFile>
+							<append>true</append>
+						</configuration>
+					</execution>
+					<execution>
+						<id>coverage-report</id>
+						<phase>verify</phase>
+						<goals><goal>report</goal></goals>
+						<configuration>
+							<dataFile>${ticketflow.coverage.data}</dataFile>
+							<outputDirectory>${ticketflow.coverage.report}</outputDirectory>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
 		</plugins>
 	</build>
+
+	<!-- Opcional: mismas pruebas críticas, contra MySQL desechable en Docker. -->
+	<profiles>
+		<profile>
+			<id>mysql-it</id>
+			<properties>
+				<ticketflow.coverage.data>${project.build.directory}/jacoco-mysql.exec</ticketflow.coverage.data>
+				<ticketflow.coverage.report>${project.reporting.outputDirectory}/jacoco-mysql</ticketflow.coverage.report>
+			</properties>
+			<dependencies>
+				<dependency>
+					<groupId>org.testcontainers</groupId>
+					<artifactId>testcontainers-mysql</artifactId>
+					<scope>test</scope>
+				</dependency>
+			</dependencies>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<includes>
+								<include>**/ReservasApiTests.java</include>
+								<include>**/ComprasApiTests.java</include>
+								<include>**/EventosApiTests.java</include>
+								<include>**/TiposEntradaApiTests.java</include>
+							</includes>
+							<!-- Una JVM/contenedor por clase: evita interferencias de create-drop. -->
+							<forkCount>1</forkCount>
+							<reuseForks>false</reuseForks>
+							<reportsDirectory>${project.build.directory}/surefire-reports-mysql</reportsDirectory>
+							<systemPropertyVariables>
+								<ticketflow.tests.mysql>true</ticketflow.tests.mysql>
+							</systemPropertyVariables>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 </project>

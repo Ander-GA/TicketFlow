@@ -8,6 +8,8 @@ import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -349,6 +351,81 @@ class ComprasApiTests extends ApiTestSupport {
     }
 
     @Test
+    void escaneoRechazaCapturasInvalidasYQrAjenosSinConsumirLaEntrada() throws Exception {
+        var datos = prepararEvento(5);
+        var validador = validadorAsignado(datos.eventoId(), "val-escaneo-seguro@example.test");
+        String tc = iniciarSesion(COMPRADOR, PASSWORD);
+        String tv = iniciarSesion(validador.getEmail(), PASSWORD);
+        long id = confirmar(tc, crearReserva(tc, datos.eventoId(), datos.tipoId(), 1,
+                "clave-captura-invalida-123456")).get("entradas").get(0).get("id").longValue();
+        String url = "/api/v1/validador/eventos/" + datos.eventoId() + "/escanear";
+        int lado = com.tfg.ticketflow.service.LectorQrService.LADO;
+        int bytes = lado * lado;
+
+        var matrix = new com.google.zxing.qrcode.QRCodeWriter().encode("https://example.test/",
+                com.google.zxing.BarcodeFormat.QR_CODE, lado, lado);
+        byte[] qrAjeno = new byte[bytes];
+        for (int y = 0; y < lado; y++) {
+            for (int x = 0; x < lado; x++) {
+                qrAjeno[y * lado + x] = (byte) (matrix.get(x, y) ? 0 : 255);
+            }
+        }
+        for (byte[] captura : new byte[][] {new byte[1], new byte[bytes + 1], new byte[bytes], qrAjeno}) {
+            mvc.perform(post(url).header(AUTHORIZATION, tv)
+                    .contentType("application/octet-stream").content(captura))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(post(url).contentType("application/octet-stream").content(qrAjeno))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post(url).header(AUTHORIZATION, tc)
+                .contentType("application/octet-stream").content(qrAjeno))
+                .andExpect(status().isForbidden());
+
+        assertThat(entradas.findById(id).orElseThrow().getEstado()).isEqualTo(EstadoEntrada.VIGENTE);
+        assertThat(movimientosEntrada.findAll())
+                .noneMatch(m -> m.getTipo() == TipoMovimiento.VALIDACION);
+    }
+
+    @Test
+    void laImagenQrEntregadaAlCompradorSePuedeEscanearYNoReutilizar() throws Exception {
+        var datos = prepararEvento(5);
+        var validador = validadorAsignado(datos.eventoId(), "val-qr-integracion@example.test");
+        String tc = iniciarSesion(COMPRADOR, PASSWORD);
+        String tv = iniciarSesion(validador.getEmail(), PASSWORD);
+        long id = confirmar(tc, crearReserva(tc, datos.eventoId(), datos.tipoId(), 1,
+                "clave-qr-imagen-real-123456")).get("entradas").get(0).get("id").longValue();
+        byte[] respuesta = mvc.perform(get("/api/v1/entradas/" + id + "/qr").header(AUTHORIZATION, tc))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        String dataUrl = json.readTree(respuesta).get("imagen").stringValue();
+        assertThat(dataUrl).startsWith("data:image/png;base64,");
+        byte[] png = java.util.Base64.getDecoder().decode(dataUrl.substring(dataUrl.indexOf(',') + 1));
+        var imagen = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(png));
+        assertThat(imagen).isNotNull();
+
+        int lado = com.tfg.ticketflow.service.LectorQrService.LADO;
+        byte[] captura = new byte[lado * lado];
+        // Redimensionado por vecino más próximo de la imagen realmente entregada.
+        for (int y = 0; y < lado; y++) {
+            for (int x = 0; x < lado; x++) {
+                int rgb = imagen.getRGB(x * imagen.getWidth() / lado, y * imagen.getHeight() / lado);
+                captura[y * lado + x] = (byte) ((rgb & 0xff) < 128 ? 0 : 255);
+            }
+        }
+        String url = "/api/v1/validador/eventos/" + datos.eventoId() + "/escanear";
+        mvc.perform(post(url).header(AUTHORIZATION, tv)
+                .contentType("application/octet-stream").content(captura))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.entradaId").value((int) id))
+                .andExpect(jsonPath("$.tipoEntrada").value("General"));
+        mvc.perform(post(url).header(AUTHORIZATION, tv)
+                .contentType("application/octet-stream").content(captura))
+                .andExpect(status().isConflict());
+
+        assertThat(entradas.findById(id).orElseThrow().getEstado()).isEqualTo(EstadoEntrada.UTILIZADA);
+        assertThat(movimientosEntrada.findAll().stream()
+                .filter(m -> m.getTipo() == TipoMovimiento.VALIDACION).count()).isEqualTo(1);
+    }
+
+    @Test
     void noValidaQrAnteriorNiEventosNoAsignados() throws Exception {
         var datos = prepararEvento(5);
         var comprador = usuarios.findByEmail(COMPRADOR).orElseThrow();
@@ -418,6 +495,198 @@ class ComprasApiTests extends ApiTestSupport {
         }
         assertThat(movimientosEntrada.findAll().stream()
                 .filter(m -> m.getTipo() == TipoMovimiento.VALIDACION || m.getTipo() == TipoMovimiento.REVENTA).count()).isEqualTo(1);
+    }
+
+    @Test
+    void reventaRespetaPoliticasDePrecioYNoCambiaElQrAlPublicar() throws Exception {
+        var datos = prepararEvento(5);
+        String tv = vendedorVerificado();
+        long id = comprarEntradaParaReventa(datos, tv);
+        String codigo = entradas.findById(id).orElseThrow().getCodigo();
+        String url = "/api/v1/entradas/" + id + "/reventa";
+
+        precioReventa(post(url), tv, "15.01").andExpect(status().isConflict());
+        var evento = eventos.findById(datos.eventoId()).orElseThrow();
+        evento.setPoliticaPrecioReventa(Evento.PoliticaPrecioReventa.PORCENTAJE_MAXIMO);
+        evento.setPorcentajeMaximoReventa(new BigDecimal("10.00"));
+        eventos.save(evento);
+        precioReventa(post(url), tv, "16.51").andExpect(status().isConflict());
+        precioReventa(post(url), tv, "16.50").andExpect(status().isOk());
+        precioReventa(put(url), tv, "16.51").andExpect(status().isConflict());
+
+        evento.setPoliticaPrecioReventa(Evento.PoliticaPrecioReventa.SIN_LIMITE);
+        eventos.save(evento);
+        precioReventa(put(url), tv, "35.00").andExpect(status().isOk());
+        assertThat(entradas.findById(id).orElseThrow().getCodigo()).isEqualTo(codigo);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM publicaciones_reventa WHERE estado='ACTIVA'", Integer.class))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void editarPrecioConservaHistorialYRetirarEliminaSoloLaOfertaActiva() throws Exception {
+        var datos = prepararEvento(5);
+        String tv = vendedorVerificado();
+        long id = comprarEntradaParaReventa(datos, tv);
+        String url = "/api/v1/entradas/" + id + "/reventa";
+        long primera = json.readTree(precioReventa(post(url), tv, "10.00").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray()).get("id").longValue();
+        precioReventa(post(url), tv, "10.00").andExpect(status().isConflict());
+        precioReventa(put(url), tv, "10.00").andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value((int) primera));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM publicaciones_reventa", Integer.class)).isEqualTo(1);
+
+        when(reloj.instant()).thenReturn(AHORA.plusSeconds(5));
+        long segunda = json.readTree(precioReventa(put(url), tv, "11.00").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray()).get("id").longValue();
+        assertThat(segunda).isNotEqualTo(primera);
+        assertThat(jdbc.queryForObject("SELECT estado FROM publicaciones_reventa WHERE id=?", String.class, primera))
+                .isEqualTo("RETIRADA");
+        mvc.perform(get("/api/v1/reventas/mias").header(AUTHORIZATION, tv))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value((int) segunda));
+
+        mvc.perform(delete(url).header(AUTHORIZATION, tv)).andExpect(status().isOk());
+        mvc.perform(delete(url).header(AUTHORIZATION, tv)).andExpect(status().isConflict());
+        precioReventa(put(url), tv, "12.00").andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/reventas/mias").header(AUTHORIZATION, tv))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM publicaciones_reventa WHERE estado='RETIRADA'", Integer.class))
+                .isEqualTo(2);
+        assertThat(entradas.findById(id).orElseThrow().getEstado()).isEqualTo(EstadoEntrada.VIGENTE);
+    }
+
+    @Test
+    void noPermiteComprarOfertaPropiaNiGestionarlaDesdeOtraCuenta() throws Exception {
+        var datos = prepararEvento(5);
+        String tv = vendedorVerificado();
+        var otro = guardarUsuario("ajeno-mercado@example.test", Usuario.Rol.COMPRADOR);
+        otro.setEmailVerificado(true);
+        usuarios.save(otro);
+        String to = iniciarSesion(otro.getEmail(), PASSWORD);
+        long id = comprarEntradaParaReventa(datos, tv);
+        String url = "/api/v1/entradas/" + id + "/reventa";
+        precioReventa(post(url), to, "10.00").andExpect(status().isNotFound());
+        precioReventa(post(url), tv, "10.00").andExpect(status().isOk());
+        precioReventa(put(url), to, "9.00").andExpect(status().isNotFound());
+        mvc.perform(delete(url).header(AUTHORIZATION, to)).andExpect(status().isNotFound());
+
+        String mercado = "/api/v1/eventos/" + datos.eventoId() + "/reventas";
+        mvc.perform(get(mercado).header(AUTHORIZATION, tv)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get(mercado).header(AUTHORIZATION, to)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].cantidad").value(1));
+        comprarReventa(datos, tv, 1, "10.00", java.util.UUID.randomUUID().toString())
+                .andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM publicaciones_reventa WHERE estado='ACTIVA'", Integer.class))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void compraLoteInsuficienteNoVendeParcialmenteYClaveNoPuedeCambiarParametros() throws Exception {
+        var datos = prepararEvento(5);
+        String tv = vendedorVerificado();
+        var otro = guardarUsuario("comprador-lote@example.test", Usuario.Rol.COMPRADOR);
+        String tc = iniciarSesion(otro.getEmail(), PASSWORD);
+        long id = comprarEntradaParaReventa(datos, tv);
+        String url = "/api/v1/entradas/" + id + "/reventa";
+        precioReventa(post(url), tv, "10.00").andExpect(status().isOk());
+        String clave = java.util.UUID.randomUUID().toString();
+        comprarReventa(datos, tc, 2, "10.00", clave).andExpect(status().isConflict());
+        assertThat(entradas.findByPropietarioIdOrderByIdDesc(otro.getId())).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM publicaciones_reventa WHERE estado='ACTIVA'", Integer.class))
+                .isEqualTo(1);
+        comprarReventa(datos, tc, 1, "10.00", clave).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").value((int) id));
+        comprarReventa(datos, tc, 2, "10.00", clave).andExpect(status().isConflict());
+        comprarReventa(datos, tc, 1, "9.00", clave).andExpect(status().isConflict());
+        assertThat(entradas.findByPropietarioIdOrderByIdDesc(otro.getId())).hasSize(1);
+        assertThat(movimientosEntrada.findAll().stream()
+                .filter(m -> m.getTipo() == TipoMovimiento.REVENTA).count()).isEqualTo(1);
+    }
+
+    @Test
+    void elPlazoDeReventaEsExactoYPermiteRetirarDespuesDelCierre() throws Exception {
+        var datos = prepararEvento(5);
+        String tv = vendedorVerificado();
+        var otro = guardarUsuario("comprador-plazo@example.test", Usuario.Rol.COMPRADOR);
+        String tc = iniciarSesion(otro.getEmail(), PASSWORD);
+        long id = comprarEntradaParaReventa(datos, tv);
+        var evento = eventos.findById(datos.eventoId()).orElseThrow();
+        Instant limite = AHORA.plusSeconds(60);
+        evento.setFechaLimiteReventa(LocalDateTime.ofInstant(limite, ZoneId.of("Europe/Madrid")));
+        eventos.save(evento);
+        String url = "/api/v1/entradas/" + id + "/reventa";
+        when(reloj.instant()).thenReturn(limite.minusSeconds(1));
+        precioReventa(post(url), tv, "10.00").andExpect(status().isOk());
+        when(reloj.instant()).thenReturn(limite);
+        precioReventa(put(url), tv, "9.00").andExpect(status().isConflict());
+        comprarReventa(datos, tc, 1, "10.00", java.util.UUID.randomUUID().toString())
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/eventos/" + datos.eventoId() + "/reventas"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(delete(url).header(AUTHORIZATION, tv)).andExpect(status().isOk());
+        precioReventa(post(url), tv, "10.00").andExpect(status().isConflict());
+    }
+
+    @Test
+    void transferenciaProtegeTitularidadHistorialYLecturaDeNotificaciones() throws Exception {
+        var datos = prepararEvento(5);
+        String tv = vendedorVerificado();
+        var destino = guardarUsuario("receptor-historial@example.test", Usuario.Rol.COMPRADOR);
+        String td = iniciarSesion(destino.getEmail(), PASSWORD);
+        long id = comprarEntradaParaReventa(datos, tv);
+        String url = "/api/v1/entradas/" + id;
+        var cuerpo = json.writeValueAsBytes(Map.of("email", destino.getEmail()));
+        mvc.perform(post(url + "/transferir").header(AUTHORIZATION, tv).contentType(APPLICATION_JSON)
+                .content(json.writeValueAsBytes(Map.of("email", COMPRADOR)))).andExpect(status().isConflict());
+        precioReventa(post(url + "/reventa"), tv, "10.00").andExpect(status().isOk());
+        mvc.perform(post(url + "/transferir").header(AUTHORIZATION, tv).contentType(APPLICATION_JSON)
+                .content(cuerpo)).andExpect(status().isConflict());
+        mvc.perform(delete(url + "/reventa").header(AUTHORIZATION, tv)).andExpect(status().isOk());
+        mvc.perform(post(url + "/transferir").header(AUTHORIZATION, tv).contentType(APPLICATION_JSON)
+                .content(cuerpo)).andExpect(status().isOk());
+        mvc.perform(get(url + "/historial").header(AUTHORIZATION, tv)).andExpect(status().isNotFound());
+        mvc.perform(get(url + "/historial").header(AUTHORIZATION, td)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].tipo").value("EMISION"))
+                .andExpect(jsonPath("$[1].tipo").value("TRANSFERENCIA"));
+        byte[] avisos = mvc.perform(get("/api/v1/entradas/notificaciones").header(AUTHORIZATION, td))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andReturn().getResponse().getContentAsByteArray();
+        long aviso = json.readTree(avisos).get(0).get("id").longValue();
+        String lectura = "/api/v1/entradas/notificaciones/" + aviso + "/leer";
+        mvc.perform(post(lectura).header(AUTHORIZATION, tv)).andExpect(status().isConflict());
+        mvc.perform(post(lectura).header(AUTHORIZATION, td)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/entradas/notificaciones").header(AUTHORIZATION, td))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get(url + "/historial").header(AUTHORIZATION, td)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    private String vendedorVerificado() throws Exception {
+        var vendedor = usuarios.findByEmail(COMPRADOR).orElseThrow();
+        vendedor.setEmailVerificado(true);
+        usuarios.save(vendedor);
+        return iniciarSesion(COMPRADOR, PASSWORD);
+    }
+
+    private long comprarEntradaParaReventa(DatosEvento datos, String token) throws Exception {
+        return confirmar(token, crearReserva(token, datos.eventoId(), datos.tipoId(), 1,
+                "clave-cobertura-reventa-123456")).get("entradas").get(0).get("id").longValue();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions precioReventa(
+            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder peticion,
+            String token, String precio) throws Exception {
+        return mvc.perform(peticion.header(AUTHORIZATION, token).contentType(APPLICATION_JSON)
+                .content(json.writeValueAsBytes(Map.of("precio", new BigDecimal(precio)))));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions comprarReventa(
+            DatosEvento datos, String token, int cantidad, String precio, String clave) throws Exception {
+        return mvc.perform(post("/api/v1/eventos/" + datos.eventoId() + "/reventas/comprar")
+                .header(AUTHORIZATION, token).contentType(APPLICATION_JSON)
+                .content(json.writeValueAsBytes(Map.of("tipoEntradaId", datos.tipoId(), "cantidad", cantidad,
+                        "precio", new BigDecimal(precio), "clave", clave))));
     }
 
     private DatosEvento prepararEvento(int cupo) {
