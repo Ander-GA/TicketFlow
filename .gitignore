@@ -39,3 +39,6 @@ application-local.properties
 !.env.example
 /uploads/
 /.ticketflow-angular-backups/
+
+### Docker local HTTPS material ###
+/docker/certs/

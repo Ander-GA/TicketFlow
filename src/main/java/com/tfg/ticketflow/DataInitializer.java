@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -23,15 +24,18 @@ import com.tfg.ticketflow.repository.TipoEntradaRepository;
 import com.tfg.ticketflow.repository.UsuarioRepository;
 
 /**
- * Datos ficticios EXCLUSIVAMENTE para el perfil local.
+ * Datos ficticios EXCLUSIVAMENTE para los perfiles local y docker-demo.
  * Solo incorpora registros de demostracion ausentes, sin borrar ni restaurar cambios existentes.
  * Usar una BD local de desarrollo; nunca habilitar cuentas de prueba en produccion.
  */
 @Component
-@Profile("local")
+@Profile({"local", "docker-demo"})
 public class DataInitializer implements CommandLineRunner {
 
-        private static final String PASSWORD_DEMO = "TicketFlow123!";
+        private static final String PASSWORD_DEMO_LOCAL = "TicketFlow123!";
+
+        @Value("${ticketflow.demo.password:TicketFlow123!}")
+        private String passwordDemo = PASSWORD_DEMO_LOCAL;
         private static final String ORGANIZADOR_EMAIL = "organizador@ticketflow.com";
         private static final String ADMIN_EMAIL = "admin@ticketflow.com";
 
@@ -54,6 +58,11 @@ public class DataInitializer implements CommandLineRunner {
         @Override
         @Transactional
         public void run(String... args) {
+                // No crear cuentas de demo con una contrasena vacia o invalida.
+                if (passwordDemo == null || passwordDemo.length() < 8
+                        || passwordDemo.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+                        throw new IllegalStateException("La contrasena de demostracion debe tener al menos 8 caracteres y un maximo de 72 bytes.");
+                }
                 Usuario admin = crearUsuarioSiNoExiste("Administrador", "TicketFlow",
                         ADMIN_EMAIL, Usuario.Rol.ADMIN, "600111111", true);
                 crearUsuarioSiNoExiste("Ander", "Gonzalez Alonso",
@@ -158,7 +167,7 @@ public class DataInitializer implements CommandLineRunner {
                 Usuario.Rol rol, String telefono, boolean verificado) {
                 return usuarios.findByEmail(email).orElseGet(() -> {
                 Usuario usuario = new Usuario(nombre, apellidos, email,
-                        passwordEncoder.encode(PASSWORD_DEMO), rol, telefono);
+                        passwordEncoder.encode(passwordDemo), rol, telefono);
                 usuario.setEmailVerificado(verificado);
                 return usuarios.save(usuario);
                 });

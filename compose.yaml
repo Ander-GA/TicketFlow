@@ -1,0 +1,76 @@
+name: ticketflow
+
+services:
+  mysql:
+    image: mysql:8.0.46
+    environment:
+      MYSQL_DATABASE: ticketflow_docker
+      MYSQL_USER: ticketflow
+      MYSQL_PASSWORD: ${TICKETFLOW_DB_PASSWORD:?Configura TICKETFLOW_DB_PASSWORD en .env}
+      MYSQL_ROOT_PASSWORD: ${TICKETFLOW_DB_ROOT_PASSWORD:?Configura TICKETFLOW_DB_ROOT_PASSWORD en .env}
+      TZ: Europe/Madrid
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u \"$$MYSQL_USER\" --database=\"$$MYSQL_DATABASE\" -e 'SELECT 1' > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks: [datos]
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: ${TICKETFLOW_DOCKER_PROFILES:-docker}
+      SPRING_DATASOURCE_PASSWORD: ${TICKETFLOW_DB_PASSWORD:?Configura TICKETFLOW_DB_PASSWORD en .env}
+      TICKETFLOW_JWT_SECRET: ${TICKETFLOW_JWT_SECRET:?Configura TICKETFLOW_JWT_SECRET en .env}
+      TICKETFLOW_DEMO_PASSWORD: ${TICKETFLOW_DEMO_PASSWORD:-}
+      TICKETFLOW_FRONTEND_URL: ${TICKETFLOW_FRONTEND_URL:-https://localhost}
+      TICKETFLOW_EMAIL_MODO: ${TICKETFLOW_EMAIL_MODO:-consola}
+      TICKETFLOW_EMAIL_FROM: ${TICKETFLOW_EMAIL_FROM:-no-reply@ticketflow.local}
+      TICKETFLOW_SMTP_HOST: ${TICKETFLOW_SMTP_HOST:-}
+      TICKETFLOW_SMTP_PORT: ${TICKETFLOW_SMTP_PORT:-587}
+      TICKETFLOW_SMTP_USER: ${TICKETFLOW_SMTP_USER:-}
+      TICKETFLOW_SMTP_PASSWORD: ${TICKETFLOW_SMTP_PASSWORD:-}
+      TZ: Europe/Madrid
+    volumes:
+      - event-images:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "--max-time", "5", "http://127.0.0.1:8080/api/v1/eventos"]
+      interval: 15s
+      timeout: 6s
+      retries: 8
+      start_period: 60s
+    networks: [web, datos]
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    ports:
+      - "443:443"
+    volumes:
+      - type: bind
+        source: ./docker/certs
+        target: /etc/nginx/certs
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [web]
+
+volumes:
+  mysql-data:
+  event-images:
+
+networks:
+  web:
+  datos:

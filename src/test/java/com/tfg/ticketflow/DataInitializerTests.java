@@ -1,10 +1,14 @@
 package com.tfg.ticketflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -16,6 +20,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.tfg.ticketflow.entity.Evento;
 import com.tfg.ticketflow.entity.SolicitudOrganizador;
@@ -27,6 +32,20 @@ import com.tfg.ticketflow.repository.TipoEntradaRepository;
 import com.tfg.ticketflow.repository.UsuarioRepository;
 
 class DataInitializerTests {
+
+    @Test
+    void rechazaContrasenaDemoVaciaAntesDePersistir() {
+        UsuarioRepository usuarios = mock(UsuarioRepository.class);
+        EventoRepository eventos = mock(EventoRepository.class);
+        TipoEntradaRepository tipos = mock(TipoEntradaRepository.class);
+        SolicitudOrganizadorRepository solicitudes = mock(SolicitudOrganizadorRepository.class);
+        PasswordEncoder encoder = mock(PasswordEncoder.class);
+        DataInitializer inicializador = new DataInitializer(usuarios, eventos, tipos, solicitudes, encoder);
+        ReflectionTestUtils.setField(inicializador, "passwordDemo", "");
+
+        assertThatThrownBy(inicializador::run).isInstanceOf(IllegalStateException.class);
+        verifyNoInteractions(usuarios, eventos, tipos, solicitudes, encoder);
+    }
 
     @Test
     void creaEscenariosDePruebaYNoDuplicaRegistrosEnUnSegundoArranque() {
@@ -82,7 +101,9 @@ class DataInitializerTests {
         });
 
         DataInitializer inicializador = new DataInitializer(usuarios, eventos, tipos, solicitudes, encoder);
+        ReflectionTestUtils.setField(inicializador, "passwordDemo", "Demo-privada-1234");
         inicializador.run();
+        verify(encoder, times(8)).encode("Demo-privada-1234");
 
         assertThat(usuariosGuardados).hasSize(8);
         assertThat(eventosGuardados).hasSize(6);
