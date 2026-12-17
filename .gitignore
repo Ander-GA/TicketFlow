@@ -42,3 +42,6 @@ application-local.properties
 
 ### Docker local HTTPS material ###
 /docker/certs/
+
+# Informes experimentales (pueden contener informacion del entorno local)
+/performance-results/

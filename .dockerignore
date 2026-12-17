@@ -19,3 +19,4 @@ uploads
 **/*.jks
 docker/certs
 *.zip
+performance-results
