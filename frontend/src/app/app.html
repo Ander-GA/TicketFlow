@@ -15,7 +15,7 @@
         @if (session.jwtRole() !== 'VALIDADOR') { <a routerLink="/mi-cuenta" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mi cuenta</a> }
         @if (canBuy()) { <a routerLink="/mis-entradas" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mis entradas</a> }
         @if (session.jwtRole() === 'COMPRADOR') { <a routerLink="/ser-organizador" routerLinkActive="is-active" ariaCurrentWhenActive="page">Ser organizador</a> }
-        @if (session.jwtRole() === 'ADMIN') { <a routerLink="/admin/solicitudes" routerLinkActive="is-active" ariaCurrentWhenActive="page">Solicitudes</a> }
+        @if (session.jwtRole() === 'ADMIN') { <a routerLink="/admin/solicitudes" routerLinkActive="is-active" ariaCurrentWhenActive="page">Solicitudes</a> <a routerLink="/admin/estadisticas" routerLinkActive="is-active" ariaCurrentWhenActive="page">Estadísticas</a> }
         @if (session.jwtRole() === 'ORGANIZADOR') { <a routerLink="/organizador/eventos" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mis eventos</a> <a routerLink="/organizador/validadores" routerLinkActive="is-active" ariaCurrentWhenActive="page">Mi equipo</a> }
       }
     </nav>
@@ -41,7 +41,7 @@
   } @else {
     <a routerLink="/eventos" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">⌕</span>Explorar</a>
     @if (canBuy()) { <a routerLink="/mis-entradas" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">▱</span>Entradas</a> }
-    @if (session.jwtRole() === 'ADMIN') { <a routerLink="/admin/solicitudes" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">▤</span>Solicitudes</a> }
+    @if (session.jwtRole() === 'ADMIN') { <a routerLink="/admin/solicitudes" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">▤</span>Solicitudes</a> <a routerLink="/admin/estadisticas" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">▥</span>Estadísticas</a> }
   }
   @if (session.authenticated() && session.jwtRole() !== 'VALIDADOR') { <a routerLink="/mi-cuenta" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">○</span>Cuenta</a> }
   @if (!session.authenticated()) { <a routerLink="/acceso" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">○</span>Acceso</a><a routerLink="/registro" routerLinkActive="is-active" ariaCurrentWhenActive="page"><span aria-hidden="true">＋</span>Registro</a> }

@@ -1,0 +1,130 @@
+<section class="statistics shell">
+  <header class="stats-header">
+    <div><span class="eyebrow">ADMINISTRACIÓN</span><h1>Estadísticas</h1><p>Ventas, actividad y aforo de TicketFlow.</p></div>
+    <button class="button button--ghost" type="button" (click)="load()" [disabled]="loading() || !!rangeError()">Actualizar datos</button>
+  </header>
+
+  <form class="filter-panel" (submit)="$event.preventDefault(); load()">
+    <div class="filter-title"><h2>Filtros del informe</h2><button type="button" class="text-button" (click)="clear()">Restablecer</button></div>
+    <div class="presets" role="group" aria-label="Periodos rápidos">
+      @for(d of [7,30,90,365];track d){
+        <button type="button" [class.selected]="preset()===d" [attr.aria-pressed]="preset()===d" (click)="setPreset(d)">Últimos {{d}} días</button>
+      }
+    </div>
+    <div class="filters">
+      <label>Desde <input type="date" [value]="filters().desde" (input)="setFilter('desde',$any($event.target).value)" required></label>
+      <label>Hasta <input type="date" [value]="filters().hasta" (input)="setFilter('hasta',$any($event.target).value)" required></label>
+      <label>Organizador <select [value]="filters().organizadorId" (change)="setFilter('organizadorId',$any($event.target).value)">
+        <option value="">Todos los organizadores</option>
+        @for(o of organizers();track o[0]){<option [value]="o[0]">{{o[1]}}</option>}
+      </select></label>
+      <label>Estado actual <select [value]="filters().estado" (change)="setFilter('estado',$any($event.target).value)">
+        <option value="">Todos los estados</option>
+        @for(s of states;track s){<option [value]="s">{{s}}</option>}
+      </select></label>
+      <label>Evento <select [value]="filters().eventoId" (change)="setFilter('eventoId',$any($event.target).value)">
+        <option value="">Todos los eventos</option>
+        @for(e of eventOptions();track e.id){<option [value]="e.id">{{e.titulo}} · {{e.organizador}}</option>}
+      </select></label>
+      <button class="button apply" type="submit" [disabled]="loading()||!!rangeError()">Aplicar filtros</button>
+    </div>
+    @if(rangeError()){<p role="alert" class="error">{{rangeError()}}</p>}
+    @if(optionsError()){<p class="error" role="alert">No se cargaron las opciones. <button class="text-button" type="button" (click)="loadOptions()">Reintentar</button></p>}
+    @if(pending()&&!loading()&&!rangeError()){<p class="muted" role="status">Hay filtros pendientes de aplicar.</p>}
+  </form>
+  @if(loading()){<p class="notice" role="status">Calculando el informe…</p>}
+  @if(error()){<p class="notice error" role="alert">{{error()}} @if(report()){ Se conserva el último informe válido. } <button type="button" class="text-button" (click)="load()">Reintentar</button></p>}
+  @if(report();as r){
+    <div class="section-title"><h2>Resumen del periodo</h2><span>{{r.desde | date:'dd/MM/yyyy'}} – {{r.hasta | date:'dd/MM/yyyy'}} · {{r.resumen.eventos | number}} eventos</span></div>
+    <p class="applied-filters">{{appliedLabel()}}</p>
+    <div class="kpis">
+      <article class="kpi primary"><span>Importe original simulado</span><strong>{{r.resumen.ingresosSimulados | currency:'EUR':'symbol':'1.2-2':'es'}}</strong><small>Compras confirmadas · bruto histórico</small></article>
+      <article class="kpi"><span>Entradas vendidas</span><strong>{{r.resumen.entradasVendidas | number}}</strong><small>Emisión original, sin contar reventas</small></article>
+      <article class="kpi"><span>Compras confirmadas</span><strong>{{r.resumen.compras | number}}</strong><small>Pedidos originales</small></article>
+      <article class="kpi"><span>Importe medio por compra</span><strong>{{r.resumen.importeMedioCompra | currency:'EUR':'symbol':'1.2-2':'es'}}</strong><small>Importe original / compras</small></article>
+      <article class="kpi"><span>Volumen de reventa</span><strong>{{r.resumen.volumenReventa | currency:'EUR':'symbol':'1.2-2':'es'}}</strong><small>{{r.resumen.reventas | number}} entradas revendidas · separado del importe original</small></article>
+      <article class="kpi"><span>Ocupación actual</span><strong>{{r.resumen.ocupacion===null?'—':(r.resumen.ocupacion | number:'1.0-1')+' %'}}</strong><small>{{r.resumen.ocupadas | number}} / {{r.resumen.aforo | number}} plazas · sin filtro temporal</small></article>
+    </div>
+    <p class="definition">Importes simulados, no dinero cobrado ni beneficio. Incluyen compras originales históricas de los eventos seleccionados, incluso si se cancelaron después; no hay reembolsos contabilizados. La ocupación utiliza entradas vigentes o utilizadas de eventos publicados/finalizados con aforo definido.</p>
+    <div class="charts">
+      <article class="panel series">
+        <div class="panel-heading"><div><h2>Evolución</h2><p>{{metricLabel()}} por intervalo</p></div></div>
+        <div class="metric-tabs" role="group" aria-label="Métrica de evolución">
+          <button type="button" [class.selected]="metric()==='entradasVendidas'" [attr.aria-pressed]="metric()==='entradasVendidas'" (click)="setMetric('entradasVendidas')">Entradas</button>
+          <button type="button" [class.selected]="metric()==='ingresosSimulados'" [attr.aria-pressed]="metric()==='ingresosSimulados'" (click)="setMetric('ingresosSimulados')">Importe</button>
+          <button type="button" [class.selected]="metric()==='compras'" [attr.aria-pressed]="metric()==='compras'" (click)="setMetric('compras')">Compras</button>
+          <button type="button" [class.selected]="metric()==='usuariosRegistrados'" [attr.aria-pressed]="metric()==='usuariosRegistrados'" (click)="setMetric('usuariosRegistrados')">Altas globales</button>
+        </div>
+        @if(maxSeries()===0){<p class="empty">No hay actividad para esta métrica en el periodo.</p>}
+        @else {
+          <div class="chart-scroll">
+            <div class="chart-layout">
+              <div class="axis" aria-hidden="true">@for(f of [1,0.75,0.5,0.25,0];track f){<span>{{valueText(maxSeries()*f)}}</span>}</div>
+              <div class="chart-body" [style.min-width.px]="r.evolucion.length*56">
+                <div class="chart-bars" role="list" [attr.aria-label]="metricLabel()">
+                  @for(p of r.evolucion;track p.desde){
+                    <div class="bar-item" role="listitem" [attr.aria-label]="periodLabel(p)+': '+valueText(p[metric()])">
+                      <div class="bar-track"><div class="bar" [style.height.%]="percent(p[metric()],maxSeries())" [title]="periodLabel(p)+': '+valueText(p[metric()])"></div></div>
+                      <span class="bar-value">{{valueText(p[metric()])}}</span>
+                      <span class="bar-label">{{periodLabel(p)}}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+        <small class="muted">Fechas de compra o registro · {{r.zonaHoraria}}. Intervalos diarios, semanales o mensuales según duración.</small>
+      </article>
+      <article class="panel">
+        <div class="panel-heading"><div><h2>Eventos con más ventas</h2><p>Top 5 del periodo por entradas originales</p></div></div>
+        @if(!top().length){<p class="empty">No hay ventas en los eventos seleccionados.</p>}
+        @for(e of top();track e.id){
+          <div class="ranking"><div><span>{{e.titulo}}</span><strong>{{e.entradasVendidas | number}}</strong></div><div class="track"><div [style.width.%]="percent(e.entradasVendidas,maxTop())"></div></div></div>
+        }
+      </article>
+      <article class="panel">
+        <div class="panel-heading"><div><h2>Actividad de entradas</h2><p>Movimientos realizados durante el periodo</p></div></div>
+        <dl class="movement-list">
+          <div><dt>Reventas completadas</dt><dd>{{r.resumen.reventas | number}}</dd></div>
+          <div><dt>Transferencias</dt><dd>{{r.resumen.transferencias | number}}</dd></div>
+          <div><dt>Validaciones correctas</dt><dd>{{r.resumen.validaciones | number}}</dd></div>
+        </dl>
+      </article>
+      <article class="panel">
+        <div class="panel-heading"><div><h2>Usuarios de la plataforma</h2><p>Global · sin filtros de evento, estado u organizador</p></div></div>
+        <div class="user-totals"><div><strong>{{r.usuarios.total | number}}</strong><span>Usuarios registrados</span></div><div><strong>{{r.usuarios.nuevos | number}}</strong><span>Altas en el periodo</span></div></div>
+        @for(role of r.usuarios.porRol;track role.rol){
+          <div class="ranking"><div><span>{{role.rol}}</span><strong>{{role.cantidad | number}}</strong></div><div class="track"><div [style.width.%]="percent(role.cantidad,r.usuarios.total)"></div></div></div>
+        }
+      </article>
+    </div>
+
+    <article class="panel event-panel">
+      <div class="panel-heading event-heading"><div><h2>Detalle por evento</h2><p>Ventas y movimientos del periodo · ocupación actual</p></div><button class="button button--ghost" type="button" (click)="exportCsv()" [disabled]="!visible().length">Exportar CSV</button></div>
+      <div class="table-filters">
+        <label>Buscar en resultados<input type="search" placeholder="Evento, organizador, estado…" [value]="search()" (input)="setSearch($any($event.target).value)"></label>
+        <label>Ordenar<select [value]="order()" (change)="setOrder($any($event.target).value)">
+          <option value="ventas">Más entradas vendidas</option><option value="ingresos">Mayor importe original</option>
+          <option value="ocupacion">Mayor ocupación</option><option value="validaciones">Más validaciones</option>
+          <option value="fecha">Fecha más reciente</option><option value="nombre">Nombre A–Z</option>
+        </select></label>
+      </div>
+      @if(!visible().length){<p class="empty">No hay eventos que coincidan con los filtros.</p>}
+      @else {
+        <div class="table-scroll" tabindex="0" aria-label="Estadísticas de eventos; desplazar horizontalmente para más columnas">
+          <table><thead><tr><th>Evento / organizador</th><th>Estado</th><th>Entradas</th><th>Compras</th><th>Importe original</th><th>Ocupación actual</th><th>Reventas</th><th>Volumen reventa</th><th>Transferencias</th><th>Validaciones</th></tr></thead>
+          <tbody>@for(e of page.visible();track e.id){
+            <tr><td><strong>{{e.titulo}}</strong><small>{{e.organizador}} · {{e.fechaInicio | date:'dd/MM/yyyy'}}</small></td>
+              <td><span class="status" [attr.data-state]="e.estado">{{e.estado}}</span></td>
+              <td>{{e.entradasVendidas | number}}</td><td>{{e.compras | number}}</td><td>{{e.ingresosSimulados | currency:'EUR':'symbol':'1.2-2':'es'}}</td>
+              <td>@if(e.ocupacion!==null){<strong>{{e.ocupacion | number:'1.0-1'}} %</strong><small>{{e.ocupadas | number}} / {{e.aforo | number}}</small><div class="track small"><div [style.width.%]="percent(e.ocupadas,e.aforo??0)"></div></div>}@else{—}</td>
+              <td>{{e.reventas | number}}</td><td>{{e.volumenReventa | currency:'EUR':'symbol':'1.2-2':'es'}}</td><td>{{e.transferencias | number}}</td><td>{{e.validaciones | number}}</td>
+            </tr>
+          }</tbody></table>
+        </div>
+        <tf-list-page [total]="visible().length" [page]="page.page()" [pages]="page.pages()" [size]="page.size" (move)="page.go($event)"/>
+      }
+    </article>
+  }
+</section>

@@ -44,6 +44,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/roles/organizer-request').then(m => m.OrganizerRequestPage),
   },
   {
+    path: 'admin/estadisticas', title: 'Estadísticas | Administración TicketFlow',
+    canActivate: [roleGuard(['ADMIN'])],
+    loadComponent: () => import('./features/admin/statistics').then(m => m.StatisticsPage),
+  },
+  {
     path: 'admin/solicitudes', title: 'Solicitudes | Administración TicketFlow',
     canActivate: [roleGuard(['ADMIN'])],
     loadComponent: () => import('./features/admin/organizer-requests').then(m => m.OrganizerAdmin),

@@ -66,6 +66,10 @@ public class SecurityConfig {
                         HttpMethod.GET, "/api/v1/usuarios/solicitudes-organizador"
                 ).hasAnyRole("COMPRADOR", "ORGANIZADOR")
 
+                // Estadísticas de negocio: acceso exclusivo del administrador.
+                .requestMatchers(HttpMethod.GET, "/api/v1/admin/estadisticas",
+                        "/api/v1/admin/estadisticas/opciones").hasRole("ADMIN")
+
                 // Gestión administrativa de solicitudes
                 .requestMatchers(
                         HttpMethod.GET,
